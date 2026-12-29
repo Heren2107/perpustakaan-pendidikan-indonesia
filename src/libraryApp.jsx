@@ -20,6 +20,7 @@ import {
 import "./library.css";
 
 const categories = ["Semua", "Fiksi", "Pendidikan", "Sains", "Sejarah", "Teknologi"];
+const QRIS_IMAGE = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="280" height="280" viewBox="0 0 280 280"><rect width="280" height="280" fill="#fff"/><rect x="18" y="18" width="70" height="70" fill="#123654"/><rect x="192" y="18" width="70" height="70" fill="#123654"/><rect x="18" y="192" width="70" height="70" fill="#123654"/><rect x="36" y="36" width="34" height="34" fill="#fff"/><rect x="210" y="36" width="34" height="34" fill="#fff"/><rect x="36" y="210" width="34" height="34" fill="#fff"/><g fill="#123654"><rect x="105" y="25" width="18" height="18"/><rect x="140" y="25" width="18" height="18"/><rect x="105" y="60" width="18" height="18"/><rect x="158" y="70" width="18" height="18"/><rect x="105" y="105" width="18" height="18"/><rect x="140" y="105" width="18" height="18"/><rect x="175" y="105" width="18" height="18"/><rect x="105" y="140" width="18" height="18"/><rect x="140" y="140" width="18" height="18"/><rect x="175" y="140" width="18" height="18"/><rect x="105" y="175" width="18" height="18"/><rect x="140" y="175" width="18" height="18"/><rect x="210" y="105" width="18" height="18"/><rect x="245" y="140" width="18" height="18"/><rect x="210" y="175" width="18" height="18"/><rect x="245" y="210" width="18" height="18"/><rect x="175" y="245" width="18" height="18"/><rect x="105" y="245" width="18" height="18"/></g><text x="140" y="270" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#e88632">QRIS</text></svg>`);
 
 const sampleBooks = [
   { id: "1", title: "Laskar Pelangi", author: "Andrea Hirata", isbn: "9789793062792", category: "Fiksi", year: 2005, publisher: "Bentang Pustaka", location: "RAK F-01", stock: 5, status: "Tersedia", rating: 4.9, cover: "coral", synopsis: "Kisah sepuluh anak dari keluarga miskin di Belitung yang berjuang menuntut ilmu dan mempertahankan mimpi.", tag: "Terpopuler" },
@@ -46,6 +47,7 @@ function readSession() {
   } catch {
     return null;
   }
+
 }
 
 function AppLogo() {
@@ -266,7 +268,6 @@ function CatalogPage() {
   const availability = params.get("stok") || "Semua";
   const sort = params.get("urut") || "terbaru";
   const page = Math.max(1, Number(params.get("halaman") || 1));
-  const perPage = 8;
 
   useEffect(() => {
     setLoading(true);
@@ -289,9 +290,7 @@ function CatalogPage() {
     return result;
   }, [availability, category, params, sort, year]);
 
-  const pages = Math.max(1, Math.ceil(filtered.length / perPage));
-  const currentPage = Math.min(page, pages);
-  const visible = filtered.slice((currentPage - 1) * perPage, currentPage * perPage);
+  const visible = filtered;
 
   function updateParams(next, resetPage = true) {
     const nextParams = new URLSearchParams(params);
@@ -325,7 +324,6 @@ function CatalogPage() {
           <div className="catalog-results">
             <div className="result-toolbar"><span>{filtered.length} buku ditemukan</span><label>Urutkan<select value={sort} onChange={(event) => updateParams({ urut: event.target.value })}><option value="terbaru">Terbaru</option><option value="populer">Terpopuler</option><option value="judul">Judul A–Z</option></select></label></div>
             {loading ? <div className="book-grid catalog-book-grid">{Array.from({ length: 8 }, (_, index) => <div className="skeleton-card" key={index}><i /><span /><span /></div>)}</div> : visible.length ? <div className="book-grid catalog-book-grid">{visible.map((book) => <BookCard key={book.id} book={book} />)}</div> : <div className="empty-state"><Search /><h2>Hasil pencarian kosong</h2><p>Coba kata kunci, kategori, tahun, atau ketersediaan lain.</p><button className="primary-button" onClick={() => { setSearch(""); navigate("/katalog"); }}>Tampilkan semua buku</button></div>}
-            {pages > 1 && <div className="pagination">{Array.from({ length: pages }, (_, index) => index + 1).map((item) => <button className={item === currentPage ? "active" : ""} key={item} onClick={() => updateParams({ halaman: String(item) }, false)}>{item}</button>)}</div>}
           </div>
         </div>
       </div>
@@ -606,8 +604,9 @@ function AdminPage() {
   const [members, setMembers] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("ppi-members") || "null") || [
-        { id: "m1", name: "Anggota Demo", nim: "20260001", email: "anggota@ppi.local", status: "Aktif" },
-        { id: "m2", name: "Nadia Putri", nim: "20260002", email: "nadia@example.local", status: "Aktif" },
+        { id: "m1", name: "Anggota Demo", nim: "20260001", email: "anggota@ppi.local", contact: "0812-3456-7890", status: "Aktif", lastActivity: "2026-12-28" },
+        { id: "m2", name: "Nadia Putri", nim: "20260002", email: "nadia@example.local", contact: "0813-5555-0102", status: "Tidak Aktif", lastActivity: "2026-06-01" },
+        { id: "m3", name: "Raka Wijaya", nim: "20260003", email: "raka@example.local", contact: "0812-9999-0203", status: "Dinonaktifkan", lastActivity: "2026-05-10" },
       ];
     } catch (error) {
       console.error("Gagal membaca anggota lokal.", error);
@@ -618,6 +617,21 @@ function AdminPage() {
   const [memberForm, setMemberForm] = useState(null);
   const [categoryInput, setCategoryInput] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [detailLoan, setDetailLoan] = useState(null);
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [memberFilter, setMemberFilter] = useState("Semua");
+  const [memberAction, setMemberAction] = useState(null);
+  const [fineProof, setFineProof] = useState(null);
+  const [fineRejectReason, setFineRejectReason] = useState("");
+  const [adminLogoutConfirm, setAdminLogoutConfirm] = useState(false);
+  const [finePayment, setFinePayment] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("ppi-fine-payment") || "null") || { status: "Belum Bayar", proof: "", reason: "", attempts: 0 };
+    } catch {
+      return { status: "Belum Bayar", proof: "", reason: "", attempts: 0 };
+    }
+  });
   const [toast, setToast] = useState("");
   const [startDate, setStartDate] = useState("2026-12-01");
   const [endDate, setEndDate] = useState("2026-12-31");
@@ -630,6 +644,7 @@ function AdminPage() {
   useEffect(() => localStorage.setItem("ppi-admin-books", JSON.stringify(books)), [books]);
   useEffect(() => localStorage.setItem("ppi-categories", JSON.stringify(categories)), [categories]);
   useEffect(() => localStorage.setItem("ppi-members", JSON.stringify(members)), [members]);
+  useEffect(() => localStorage.setItem("ppi-fine-payment", JSON.stringify(finePayment)), [finePayment]);
 
   function notify(message) {
     setToast(message);
@@ -645,7 +660,14 @@ function AdminPage() {
   }
 
   function rejectLoan(loan) {
-    setLoans(loans.map((item) => item.id === loan.id ? { ...item, status: "Ditolak" } : item));
+    if (!rejectReason.trim()) {
+      notify("Alasan penolakan wajib diisi.");
+      return;
+    }
+    setLoans(loans.map((item) => item.id === loan.id ? { ...item, status: "Ditolak", rejectReason: rejectReason.trim() } : item));
+    setRejectTarget(null);
+    setRejectReason("");
+    setDetailLoan(null);
     notify("Pengajuan ditolak.");
   }
 
@@ -682,7 +704,7 @@ function AdminPage() {
   function saveMember(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const data = { id: memberForm?.id || `m${Date.now()}`, name: form.get("name").trim(), nim: form.get("nim").trim(), email: form.get("email").trim(), status: "Aktif" };
+    const data = { id: memberForm?.id || `m${Date.now()}`, name: form.get("name").trim(), nim: form.get("nim").trim(), email: form.get("email").trim(), contact: form.get("contact")?.trim() || memberForm?.contact || "Belum diisi", status: memberForm?.status || "Aktif", lastActivity: memberForm?.lastActivity || today };
     setMembers(memberForm ? members.map((item) => item.id === memberForm.id ? data : item) : [...members, data]);
     setMemberForm(null);
     notify(memberForm ? "Anggota berhasil diubah." : "Anggota berhasil ditambahkan.");
@@ -694,6 +716,14 @@ function AdminPage() {
     if (deleteTarget.type === "member") setMembers(members.filter((item) => item.id !== deleteTarget.id));
     setDeleteTarget(null);
     notify("Data berhasil dihapus.");
+  }
+
+  function confirmMemberAction() {
+    if (!memberAction) return;
+    const nextStatus = memberAction.action === "activate" ? "Aktif" : "Dinonaktifkan";
+    setMembers(members.map((member) => member.id === memberAction.member.id ? { ...member, status: nextStatus, lastActivity: memberAction.action === "activate" ? today : member.lastActivity } : member));
+    setMemberAction(null);
+    notify(nextStatus === "Aktif" ? "Anggota berhasil diaktifkan kembali." : "Anggota berhasil dinonaktifkan.");
   }
 
   function exportCsv() {
@@ -709,16 +739,38 @@ function AdminPage() {
     notify("Laporan CSV berhasil diekspor.");
   }
 
+  function exportPdf() {
+    const filtered = loans.filter((loan) => (!startDate || !loan.borrowedAt || loan.borrowedAt >= startDate) && (!endDate || !loan.borrowedAt || loan.borrowedAt <= endDate));
+    const rows = filtered.map((loan) => `<tr><td>${sampleBooks.find((book) => book.id === loan.bookId)?.title || loan.bookId}</td><td>${loan.status}</td><td>${loan.borrowedAt || "-"}</td><td>${loan.dueAt || "-"}</td><td>${loan.returnedAt || "-"}</td></tr>`).join("");
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      notify("Popup diblokir. Izinkan popup untuk mengekspor PDF.");
+      return;
+    }
+    printWindow.document.write(`<html><head><title>Laporan Perpustakaan</title><style>body{font-family:Arial,sans-serif;color:#18304a;padding:32px}h1{margin-bottom:6px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{border:1px solid #ccc;padding:8px;font-size:11px;text-align:left}th{background:#e9f0f4}tfoot td{font-weight:bold}.meta{color:#5f6f79;font-size:12px}</style></head><body><h1>Perpustakaan Pendidikan Indonesia</h1><div class="meta">Laporan transaksi · Periode ${startDate} sampai ${endDate}<br>Tanggal cetak: ${new Date().toLocaleDateString("id-ID")}</div><table><thead><tr><th>Buku</th><th>Status</th><th>Dipinjam</th><th>Jatuh tempo</th><th>Dikembalikan</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="5">Total transaksi: ${filtered.length}</td></tr></tfoot></table><script>window.onload=()=>{window.print();}</script></body></html>`);
+    printWindow.document.close();
+    notify("Jendela PDF dibuka. Pilih Save as PDF.");
+  }
+
   const menu = [["dashboard", "Dashboard"], ["buku", "Buku"], ["kategori", "Kategori"], ["anggota", "Anggota"], ["peminjaman", "Peminjaman"], ["pengembalian", "Pengembalian"], ["denda", "Denda"], ["laporan", "Laporan"]];
   const pending = loans.filter((loan) => loan.status === "Menunggu persetujuan");
   const borrowed = loans.filter((loan) => loan.status === "Dipinjam");
   const overdue = borrowed.filter((loan) => loan.dueAt && loan.dueAt < today);
   const fineTotal = overdue.reduce((sum, loan) => sum + Math.max(0, Math.ceil((new Date(`${today}T00:00:00`) - new Date(`${loan.dueAt}T00:00:00`)) / 86400000)) * 1000, 0);
+  const memberEffectiveStatus = (member) => {
+    if (member.status === "Dinonaktifkan") return "Dinonaktifkan";
+    const last = new Date(`${member.lastActivity || today}T00:00:00`);
+    const months = (new Date(`${today}T00:00:00`) - last) / (30 * 86400000);
+    return months >= 6 ? "Tidak Aktif" : "Aktif";
+  };
+  const filteredMembers = members.filter((member) => memberFilter === "Semua" || memberEffectiveStatus(member) === memberFilter);
+  const detailMember = detailLoan ? members.find((member) => member.id === detailLoan.memberId) || members[0] : null;
+  const detailBook = detailLoan ? sampleBooks.find((book) => book.id === detailLoan.bookId) : null;
   const chart = [8, 12, 9, 16, 21, 18, 25, 22, 30, 27, 35, 41];
 
   return (
     <section className="admin-page">
-      <aside className="admin-sidebar"><Link className="app-logo" to="/"><span className="logo-mark"><Library /></span><span className="logo-copy"><strong>Perpustakaan</strong><small>Admin</small></span></Link><nav>{menu.map(([key, label]) => <button className={currentPage === key ? "active" : ""} key={key} onClick={() => navigate(`/admin/${key}`)}>{label}</button>)}</nav><button className="admin-logout" onClick={() => { localStorage.removeItem("ppi-session"); navigate("/"); }}>Keluar</button></aside>
+      <aside className="admin-sidebar"><Link className="app-logo" to="/"><span className="logo-mark"><Library /></span><span className="logo-copy"><strong>Perpustakaan</strong><small>Admin</small></span></Link><nav>{menu.map(([key, label]) => <button className={currentPage === key ? "active" : ""} key={key} onClick={() => navigate(`/admin/${key}`)}>{label}</button>)}</nav><button className="admin-logout" onClick={() => setAdminLogoutConfirm(true)}>Keluar</button></aside>
       <div className="admin-content">
         <div className="admin-top"><div><span className="kicker">PANEL ADMIN</span><h1>{menu.find(([key]) => key === currentPage)?.[1]}</h1></div><span className="admin-avatar">{session?.name?.slice(0, 1) || "A"}</span></div>
         {currentPage === "dashboard" && <>
@@ -728,13 +780,18 @@ function AdminPage() {
         </>}
         {currentPage === "buku" && <><div className="admin-toolbar"><strong>{books.length} buku</strong><button className="primary-button" onClick={() => setBookForm({})}>Tambah buku</button></div>{bookForm && <form className="admin-form" onSubmit={saveBook}><strong>{bookForm.id ? "Ubah buku" : "Tambah buku"}</strong><div className="form-grid"><label>Judul<input name="title" defaultValue={bookForm.title || ""} required /></label><label>Penulis<input name="author" defaultValue={bookForm.author || ""} required /></label><label>Kategori<select name="category" defaultValue={bookForm.category || categories[0]}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label><label>Tahun<input name="year" type="number" defaultValue={bookForm.year || 2026} required /></label><label>ISBN<input name="isbn" defaultValue={bookForm.isbn || ""} required /></label><label>Penerbit<input name="publisher" defaultValue={bookForm.publisher || ""} required /></label><label>Lokasi rak<input name="location" defaultValue={bookForm.location || ""} required /></label><label>Stok<input name="stock" type="number" min="0" defaultValue={bookForm.stock || 0} required /></label></div><div className="form-actions"><button type="button" className="secondary-button" onClick={() => setBookForm(null)}>Batal</button><button className="primary-button" type="submit">Simpan</button></div></form>}<div className="admin-table-panel">{books.map((book) => <div className="admin-row" key={book.id}><div><strong>{book.title}</strong><span>{book.author} · {book.category} · Stok {book.stock}</span></div><button onClick={() => setBookForm(book)}>Ubah</button><button className="danger-button" onClick={() => setDeleteTarget({ type: "book", id: book.id, label: book.title })}>Hapus</button></div>)}</div></>}
         {currentPage === "kategori" && <><form className="inline-form" onSubmit={(event) => { event.preventDefault(); if (categoryInput.trim() && !categories.includes(categoryInput.trim())) setCategories([...categories, categoryInput.trim()]); setCategoryInput(""); }}><input value={categoryInput} onChange={(event) => setCategoryInput(event.target.value)} placeholder="Nama kategori baru" /><button className="primary-button">Tambah kategori</button></form><div className="admin-table-panel">{categories.map((item) => <div className="admin-row" key={item}><strong>{item}</strong><button className="danger-button" onClick={() => setDeleteTarget({ type: "category", id: item, label: item })}>Hapus</button></div>)}</div></>}
-        {currentPage === "anggota" && <><div className="admin-toolbar"><strong>{members.length} anggota</strong><button className="primary-button" onClick={() => setMemberForm({})}>Tambah anggota</button></div>{memberForm && <form className="admin-form" onSubmit={saveMember}><strong>{memberForm.id ? "Ubah anggota" : "Tambah anggota"}</strong><div className="form-grid"><label>Nama<input name="name" defaultValue={memberForm.name || ""} required /></label><label>NIM / NIS<input name="nim" defaultValue={memberForm.nim || ""} required /></label><label>Email<input name="email" type="email" defaultValue={memberForm.email || ""} required /></label></div><div className="form-actions"><button type="button" className="secondary-button" onClick={() => setMemberForm(null)}>Batal</button><button className="primary-button" type="submit">Simpan</button></div></form>}<div className="admin-table-panel">{members.map((member) => <div className="admin-row" key={member.id}><div><strong>{member.name}</strong><span>{member.nim} · {member.email} · {member.status}</span></div><button onClick={() => setMemberForm(member)}>Ubah</button><button className="danger-button" onClick={() => setDeleteTarget({ type: "member", id: member.id, label: member.name })}>Hapus</button></div>)}</div></>}
-        {currentPage === "peminjaman" && <div className="admin-table-panel"><div className="panel-heading"><strong>{pending.length} pengajuan menunggu</strong></div>{pending.map((loan) => <div className="admin-row" key={loan.id}><div><strong>{sampleBooks.find((book) => book.id === loan.bookId)?.title || loan.bookId}</strong><span>Pengajuan peminjaman · 7 hari</span></div><button onClick={() => approveLoan(loan)}>Setujui</button><button className="danger-button" onClick={() => rejectLoan(loan)}>Tolak</button></div>)}</div>}
+        {currentPage === "anggota" && <><div className="admin-toolbar"><strong>{filteredMembers.length} anggota</strong><div className="toolbar-actions"><label>Status<select value={memberFilter} onChange={(event) => setMemberFilter(event.target.value)}><option>Semua</option><option>Aktif</option><option>Tidak Aktif</option><option>Dinonaktifkan</option></select></label><button className="primary-button" onClick={() => setMemberForm({})}>Tambah anggota</button></div></div>{memberForm && <form className="admin-form" onSubmit={saveMember}><strong>{memberForm.id ? "Ubah anggota" : "Tambah anggota"}</strong><div className="form-grid"><label>Nama<input name="name" defaultValue={memberForm.name || ""} required /></label><label>NIM / NIS<input name="nim" defaultValue={memberForm.nim || ""} required /></label><label>Email<input name="email" type="email" defaultValue={memberForm.email || ""} required /></label><label>Kontak<input name="contact" defaultValue={memberForm.contact || ""} /></label></div><div className="form-actions"><button type="button" className="secondary-button" onClick={() => setMemberForm(null)}>Batal</button><button className="primary-button" type="submit">Simpan</button></div></form>}<div className="admin-table-panel">{filteredMembers.map((member) => { const effectiveStatus = memberEffectiveStatus(member); return <div className="admin-row" key={member.id}><div><strong>{member.name}</strong><span>{member.nim} · {member.email} · {effectiveStatus} · Aktivitas terakhir: {member.lastActivity || "-"}</span></div><button onClick={() => setMemberForm(member)}>Ubah</button>{effectiveStatus === "Dinonaktifkan" ? <button onClick={() => setMemberAction({ action: "activate", member })}>Aktifkan Kembali</button> : <button className="danger-button" onClick={() => setMemberAction({ action: "deactivate", member })}>Nonaktifkan</button>}</div>; })}</div></>}
+        {currentPage === "peminjaman" && <div className="admin-table-panel"><div className="panel-heading"><strong>{pending.length} pengajuan menunggu</strong></div>{pending.map((loan) => <div className="admin-row" key={loan.id}><div><strong>{sampleBooks.find((book) => book.id === loan.bookId)?.title || loan.bookId}</strong><span>Pengajuan peminjaman · 7 hari</span></div><button onClick={() => setDetailLoan(loan)}>Lihat Detail</button><button onClick={() => approveLoan(loan)}>Setujui</button><button className="danger-button" onClick={() => { setRejectTarget(loan); setDetailLoan(null); }}>Tolak</button></div>)}</div>}
         {currentPage === "pengembalian" && <div className="admin-table-panel"><div className="panel-heading"><strong>{borrowed.length} buku dipinjam</strong></div>{borrowed.map((loan) => <div className="admin-row" key={loan.id}><div><strong>{sampleBooks.find((book) => book.id === loan.bookId)?.title || loan.bookId}</strong><span>Jatuh tempo: {loan.dueAt}</span></div><button onClick={() => returnLoan(loan)}>Catat pengembalian</button></div>)}</div>}
-        {currentPage === "denda" && <><div className="admin-stat-grid"><div><strong>Rp{fineTotal.toLocaleString("id-ID")}</strong><span>Total denda saat ini</span></div><div><strong>Rp1.000</strong><span>Per buku per hari</span></div></div><div className="admin-table-panel">{overdue.map((loan) => { const days = Math.max(0, Math.ceil((new Date(`${today}T00:00:00`) - new Date(`${loan.dueAt}T00:00:00`)) / 86400000)); return <div className="admin-row" key={loan.id}><div><strong>{sampleBooks.find((book) => book.id === loan.bookId)?.title || loan.bookId}</strong><span>{days} hari terlambat · Jatuh tempo {loan.dueAt}</span></div><b>Rp{(days * 1000).toLocaleString("id-ID")}</b></div>; })}</div></>}
-        {currentPage === "laporan" && <div className="report-panel"><div className="panel-heading"><strong>Laporan transaksi</strong></div><div className="report-filter"><label>Dari<input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label>Hingga<input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label><button className="primary-button" onClick={exportCsv}>Ekspor CSV</button></div><div className="admin-table-panel">{loans.filter((loan) => (!startDate || !loan.borrowedAt || loan.borrowedAt >= startDate) && (!endDate || !loan.borrowedAt || loan.borrowedAt <= endDate)).map((loan) => <div className="admin-row" key={loan.id}><div><strong>{sampleBooks.find((book) => book.id === loan.bookId)?.title || loan.bookId}</strong><span>{loan.status} · {loan.borrowedAt || "Belum dipinjam"}</span></div></div>)}</div></div>}
+        {currentPage === "denda" && <><div className="admin-stat-grid"><div><strong>Rp{fineTotal.toLocaleString("id-ID")}</strong><span>Total denda saat ini</span></div><div><strong>Rp1.000</strong><span>Per buku per hari</span></div></div><div className="fine-table"><div className="fine-table-head"><span>Nama</span><span>Buku</span><span>Pinjam</span><span>Jatuh tempo</span><span>Kembali</span><span>Hari</span><span>Denda</span><span>Status bayar</span></div>{overdue.map((loan) => { const days = Math.max(0, Math.ceil((new Date(`${today}T00:00:00`) - new Date(`${loan.dueAt}T00:00:00`)) / 86400000)); const payment = finePayment.status || "Belum Bayar"; return <div className="fine-table-row" key={loan.id}><span>{members[0]?.name || "Anggota"}</span><span>{sampleBooks.find((book) => book.id === loan.bookId)?.title || loan.bookId}</span><span>{loan.borrowedAt}</span><span>{loan.dueAt}</span><span>{loan.returnedAt || "-"}</span><span>{days}</span><span>Rp{(days * 1000).toLocaleString("id-ID")}</span><span>{payment}{finePayment.proof && <button onClick={() => setFineProof({ loan, proof: finePayment.proof })}>Lihat Bukti</button>}</span></div>; })}<div className="fine-table-total">Total denda: Rp{fineTotal.toLocaleString("id-ID")}</div></div></>}
+        {currentPage === "laporan" && <div className="report-panel"><div className="panel-heading"><strong>Laporan transaksi</strong></div><div className="report-filter"><label>Dari<input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label>Hingga<input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label><button className="primary-button" onClick={exportCsv}>Ekspor CSV</button><button className="secondary-button" onClick={exportPdf}>Ekspor PDF</button></div><div className="admin-table-panel">{loans.filter((loan) => (!startDate || !loan.borrowedAt || loan.borrowedAt >= startDate) && (!endDate || !loan.borrowedAt || loan.borrowedAt <= endDate)).map((loan) => <div className="admin-row" key={loan.id}><div><strong>{sampleBooks.find((book) => book.id === loan.bookId)?.title || loan.bookId}</strong><span>{loan.status} · {loan.borrowedAt || "Belum dipinjam"}</span></div></div>)}</div></div>}
       </div>
       {deleteTarget && <div className="modal-backdrop"><div className="confirm-modal"><span className="kicker">KONFIRMASI HAPUS</span><h2>Hapus “{deleteTarget.label}”?</h2><p>Tindakan ini tidak dapat dibatalkan.</p><div className="confirm-actions"><button className="secondary-button" onClick={() => setDeleteTarget(null)}>Batal</button><button className="primary-button" onClick={confirmDelete}>Ya, hapus</button></div></div></div>}
+      {detailLoan && detailMember && detailBook && <div className="modal-backdrop"><div className="detail-modal"><button className="modal-close" onClick={() => setDetailLoan(null)}>×</button><span className="kicker">DETAIL PENGAJUAN</span><h2>{detailBook.title}</h2><div className="detail-grid-info"><div><span>Nama</span><strong>{detailMember.name}</strong></div><div><span>NIM/NIS</span><strong>{detailMember.nim}</strong></div><div><span>Kontak</span><strong>{detailMember.contact || detailMember.email}</strong></div><div><span>Tanggal pengajuan</span><strong>{detailLoan.requestedAt || today}</strong></div><div><span>Rencana kembali</span><strong>{detailLoan.planReturn || "7 hari setelah disetujui"}</strong></div><div><span>Buku sedang dipinjam</span><strong>{loans.filter((loan) => loan.status === "Dipinjam").length} buku</strong></div><div><span>Denda belum lunas</span><strong>Rp{fineTotal.toLocaleString("id-ID")}</strong></div><div><span>Status keanggotaan</span><strong>{detailMember.status}</strong></div></div><div className="requirements"><strong>Persyaratan</strong><span>✓ Akun aktif</span><span>{fineTotal ? "✕" : "✓"} Tidak ada denda</span><span>{loans.filter((loan) => loan.status === "Dipinjam").length >= 3 ? "✕" : "✓"} Belum melewati batas pinjam</span><span>{detailBook.stock > 0 ? "✓" : "✕"} Stok tersedia</span></div><div className="confirm-actions"><button className="danger-button" onClick={() => { setRejectTarget(detailLoan); setDetailLoan(null); }}>Tolak</button><button className="primary-button" onClick={() => { approveLoan(detailLoan); setDetailLoan(null); }}>Setujui</button></div></div></div>}
+      {rejectTarget && <div className="modal-backdrop"><div className="confirm-modal"><span className="kicker">ALASAN PENOLAKAN</span><h2>Tolak pengajuan?</h2><label>Alasan wajib diisi<textarea value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} placeholder="Tuliskan alasan penolakan..." /></label><div className="confirm-actions"><button className="secondary-button" onClick={() => { setRejectTarget(null); setRejectReason(""); }}>Batal</button><button className="primary-button" onClick={() => rejectLoan(rejectTarget)}>Tolak Pengajuan</button></div></div></div>}
+      {memberAction && <div className="modal-backdrop"><div className="confirm-modal"><span className="kicker">KONFIRMASI ANGGOTA</span><h2>{memberAction.action === "activate" ? "Aktifkan kembali" : "Nonaktifkan"} {memberAction.member.name}?</h2><p>{memberAction.action === "activate" ? "Anggota akan dapat kembali menggunakan layanan." : "Anggota tidak dapat menggunakan layanan sampai diaktifkan kembali."}</p><div className="confirm-actions"><button className="secondary-button" onClick={() => setMemberAction(null)}>Batal</button><button className="primary-button" onClick={confirmMemberAction}>Ya, lanjutkan</button></div></div></div>}
+      {fineProof && <div className="modal-backdrop"><div className="detail-modal"><button className="modal-close" onClick={() => setFineProof(null)}>×</button><span className="kicker">BUKTI QRIS</span><h2>{sampleBooks.find((book) => book.id === fineProof.loan.bookId)?.title || fineProof.loan.bookId}</h2><img className="proof-preview" src={fineProof.proof} alt="Bukti pembayaran" /><label>Alasan penolakan<textarea value={fineRejectReason} onChange={(event) => setFineRejectReason(event.target.value)} placeholder="Wajib diisi jika menolak..." /></label><div className="confirm-actions"><button className="danger-button" onClick={() => { if (!fineRejectReason.trim()) { notify("Alasan penolakan wajib diisi."); return; } setFinePayment({ ...finePayment, status: "Ditolak", reason: fineRejectReason.trim() }); setFineRejectReason(""); setFineProof(null); notify("Bukti ditolak."); }}>Tolak Bukti</button><button className="primary-button" onClick={() => { setFinePayment({ ...finePayment, status: "Lunas", reason: "" }); setFineProof(null); notify("Bukti disetujui. Denda lunas."); }}>Setujui Bukti</button></div></div></div>}
+      {adminLogoutConfirm && <div className="modal-backdrop"><div className="confirm-modal"><span className="kicker">KONFIRMASI KELUAR</span><h2>Anda yakin mau keluar?</h2><div className="confirm-actions"><button className="secondary-button" onClick={() => setAdminLogoutConfirm(false)}>Batal</button><button className="primary-button" onClick={() => { localStorage.removeItem("ppi-session"); setAdminLogoutConfirm(false); navigate("/"); }}>Ya, Keluar</button></div></div></div>}
       {toast && <div className="toast-message">{toast}</div>}
     </section>
   );
@@ -769,6 +826,20 @@ function MemberPage() {
   const [profile, setProfile] = useState(() => ({ name: session?.name || "Anggota Demo", email: session?.email || "anggota@ppi.local", nim: "20260001" }));
   const [toast, setToast] = useState("");
   const [confirmBook, setConfirmBook] = useState(null);
+  const [detailLoan, setDetailLoan] = useState(null);
+  const [payFine, setPayFine] = useState(false);
+  const [paymentProof, setPaymentProof] = useState("");
+  const [paymentAttempts, setPaymentAttempts] = useState(0);
+  const [profilePhoto, setProfilePhoto] = useState(() => localStorage.getItem("ppi-profile-photo") || "");
+  const [profileMenu, setProfileMenu] = useState(false);
+  const [logoutConfirm, setLogoutConfirm] = useState(false);
+  const [finePayment, setFinePayment] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("ppi-fine-payment") || "null") || { status: "Belum Bayar", proof: "", reason: "", attempts: 0 };
+    } catch {
+      return { status: "Belum Bayar", proof: "", reason: "", attempts: 0 };
+    }
+  });
   const page = location.pathname.split("/").pop();
   const pendingId = params.get("pinjam");
   const pendingBook = sampleBooks.find((book) => book.id === pendingId);
@@ -791,6 +862,12 @@ function MemberPage() {
   useEffect(() => {
     localStorage.setItem("ppi-favorites", JSON.stringify(favorites));
   }, [favorites]);
+
+  useEffect(() => {
+    localStorage.setItem("ppi-fine-payment", JSON.stringify(finePayment));
+    setPaymentProof(finePayment.proof || "");
+    setPaymentAttempts(finePayment.attempts || 0);
+  }, [finePayment]);
 
   useEffect(() => {
     if (pendingBook) setConfirmBook(pendingBook);
@@ -840,6 +917,58 @@ function MemberPage() {
     notify("Profil berhasil diperbarui.");
   }
 
+  function handlePhoto(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      notify("Foto harus JPG/PNG dan maksimal 2 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setProfilePhoto(reader.result);
+      localStorage.setItem("ppi-profile-photo", reader.result);
+      notify("Foto profil berhasil diperbarui.");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removePhoto() {
+    setProfilePhoto("");
+    localStorage.removeItem("ppi-profile-photo");
+    notify("Foto profil dihapus.");
+  }
+
+  function uploadProof(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      notify("Bukti harus JPG/PNG dan maksimal 2 MB.");
+      return;
+    }
+    if (finePayment.status === "Ditolak" && paymentAttempts >= 3) {
+      notify("Kesempatan ganti bukti habis. Hubungi admin.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const nextAttempts = finePayment.status === "Ditolak" ? paymentAttempts + 1 : paymentAttempts;
+      setPaymentAttempts(nextAttempts);
+      const next = { status: "Menunggu Verifikasi", proof: reader.result, reason: "", attempts: nextAttempts };
+      setFinePayment(next);
+      setPaymentProof(reader.result);
+      localStorage.setItem("ppi-fine-payment", JSON.stringify(next));
+      notify("Bukti dikirim. Menunggu verifikasi admin.");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function confirmLogout() {
+    localStorage.removeItem("ppi-session");
+    setLogoutConfirm(false);
+    navigate("/");
+  }
+
   const memberNav = [
     ["dashboard", "Dashboard"], ["peminjaman", "Peminjaman"], ["riwayat", "Riwayat"], ["favorit", "Favorit"], ["profil", "Profil"],
   ];
@@ -852,21 +981,24 @@ function MemberPage() {
 
   return (
     <section className="member-page">
-      <aside className="member-sidebar"><Link className="app-logo" to="/"><span className="logo-mark"><Library /></span><span className="logo-copy"><strong>Perpustakaan</strong><small>Pendidikan Indonesia</small></span></Link><nav>{memberNav.map(([key, label]) => <button className={currentPage === key ? "active" : ""} key={key} onClick={() => navigate(`/anggota/${key}`)}>{label}</button>)}</nav><button className="member-logout" onClick={() => { localStorage.removeItem("ppi-session"); navigate("/"); }}>Keluar</button></aside>
+      <aside className="member-sidebar"><Link className="app-logo" to="/"><span className="logo-mark"><Library /></span><span className="logo-copy"><strong>Perpustakaan</strong><small>Pendidikan Indonesia</small></span></Link><nav>{memberNav.map(([key, label]) => <button className={currentPage === key ? "active" : ""} key={key} onClick={() => navigate(`/anggota/${key}`)}>{label}</button>)}</nav></aside>
       <div className="member-content">
-        <div className="member-top"><div><span className="kicker">AREA ANGGOTA</span><h1>{currentPage === "dashboard" ? `Halo, ${session?.name || "Anggota"}!` : memberNav.find(([key]) => key === currentPage)?.[1]}</h1>{currentPage === "dashboard" && <p className="member-intro">Cari buku, ajukan peminjaman, dan pantau jatuh tempo dari dashboard ini.</p>}</div><span className="member-avatar">{(session?.name || "A").slice(0, 1)}</span></div>
+        <div className="member-top"><div><span className="kicker">AREA ANGGOTA</span><h1>{currentPage === "dashboard" ? `Halo, ${session?.name || "Anggota"}!` : memberNav.find(([key]) => key === currentPage)?.[1]}</h1>{currentPage === "dashboard" && <p className="member-intro">Cari buku, ajukan peminjaman, dan pantau jatuh tempo dari dashboard ini.</p>}</div><div className="profile-menu-wrap"><button className="member-avatar profile-avatar" onClick={() => setProfileMenu(!profileMenu)}>{profilePhoto ? <img src={profilePhoto} alt="Foto profil" /> : (session?.name || "A").slice(0, 1)}</button>{profileMenu && <div className="profile-menu"><button onClick={() => { setProfileMenu(false); navigate("/anggota/profil"); }}>Edit Profil</button><button onClick={() => { setProfileMenu(false); setLogoutConfirm(true); }}>Keluar</button></div>}</div></div>
         {currentPage === "dashboard" && <div className="member-quick-actions"><button className="primary-button" onClick={openHomeCatalog}>Pinjam buku <ArrowRight size={16} /></button><button className="secondary-button" onClick={() => navigate("/anggota/peminjaman")}>Lihat peminjaman</button></div>}
         {currentPage === "dashboard" && <>
           <div className="member-stats"><div><strong>{activeLoans.filter((loan) => loan.status === "Dipinjam").length}</strong><span>Buku dipinjam</span></div><div><strong>{activeLoans.filter((loan) => loan.status === "Menunggu persetujuan").length}</strong><span>Menunggu persetujuan</span></div><div><strong>Rp{fine.toLocaleString("id-ID")}</strong><span>Denda saat ini</span></div></div>
-          <div className="member-panel"><div className="panel-heading"><strong>Peminjaman aktif</strong><button onClick={openHomeCatalog}>Cari buku</button></div>{activeLoans.filter((loan) => loan.status === "Dipinjam").map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); const overdue = new Date(`${loan.dueAt}T00:00:00`) < today; const daysLate = overdue ? Math.ceil((today - new Date(`${loan.dueAt}T00:00:00`)) / 86400000) : 0; return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>Jatuh tempo: {new Date(`${loan.dueAt}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</span>{overdue && <b className="overdue-label">Terlambat {daysLate} hari · Denda Rp{(daysLate * 1000).toLocaleString("id-ID")}</b>}</div><button disabled={loan.extended || overdue} onClick={() => extendLoan(loan)}>{loan.extended ? "Sudah diperpanjang" : overdue ? "Tidak bisa diperpanjang" : "Perpanjang 7 hari"}</button></div>; })}</div>
-          <div className="member-notice"><strong>Notifikasi</strong><span>{fine ? `Denda Rp${fine.toLocaleString("id-ID")} karena keterlambatan.` : "Tidak ada denda saat ini."}</span><span>Pengajuan peminjaman diproses maksimal 1×24 jam.</span></div>
+          <div className="member-panel"><div className="panel-heading"><strong>Peminjaman aktif</strong><button onClick={openHomeCatalog}>Cari buku</button></div>{activeLoans.filter((loan) => loan.status === "Dipinjam").map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); const due = new Date(`${loan.dueAt}T00:00:00`); const daysRemaining = Math.ceil((due - today) / 86400000); const overdue = daysRemaining < 0; const labelClass = overdue ? "due-red" : daysRemaining <= 2 ? "due-yellow" : "due-green"; const labelText = overdue ? `Terlambat ${Math.abs(daysRemaining)} hari` : daysRemaining === 0 ? "Jatuh tempo hari ini" : `Sisa ${daysRemaining} hari`; return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>Jatuh tempo: {due.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</span><b className={`due-label ${labelClass}`}>{labelText}</b></div><button disabled={loan.extended || overdue} onClick={() => extendLoan(loan)}>{loan.extended ? "Sudah diperpanjang" : overdue ? "Tidak bisa diperpanjang" : "Perpanjang 7 hari"}</button></div>; })}</div>
+          <div className="member-notice"><strong>Notifikasi</strong><span>{fine ? `Denda Rp${fine.toLocaleString("id-ID")} karena keterlambatan.` : "Tidak ada denda saat ini."}</span><span>Pengajuan peminjaman diproses maksimal 1×24 jam.</span>{fine > 0 && <button className="primary-button" onClick={() => setPayFine(true)}>Bayar Denda via QRIS</button>}</div>
         </>}
-        {currentPage === "peminjaman" && <div className="member-panel"><div className="panel-heading"><strong>Pengajuan & peminjaman</strong><button onClick={openHomeCatalog}>Ajukan buku baru</button></div>{activeLoans.map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>{loan.status}</span></div><b>{loan.status === "Menunggu persetujuan" ? "Menunggu admin" : "Dipinjam"}</b></div>; })}</div>}
+        {currentPage === "peminjaman" && <div className="member-panel"><div className="panel-heading"><strong>Pengajuan & peminjaman</strong><button onClick={openHomeCatalog}>Ajukan buku baru</button></div>{activeLoans.map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>{loan.status}</span></div><button onClick={() => setDetailLoan(loan)}>Lihat Detail</button><b>{loan.status === "Menunggu persetujuan" ? "Menunggu admin" : "Dipinjam"}</b></div>; })}</div>}
         {currentPage === "riwayat" && <div className="member-panel"><div className="panel-heading"><strong>Riwayat peminjaman</strong></div>{loans.filter((loan) => loan.status === "Dikembalikan").map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>Dikembalikan: {new Date(`${loan.returnedAt}T00:00:00`).toLocaleDateString("id-ID")}</span></div><b>Selesai</b></div>; })}</div>}
         {currentPage === "favorit" && <div className="favorite-grid">{favorites.map((id) => sampleBooks.find((book) => book.id === id)).filter(Boolean).map((book) => <div className="favorite-card" key={book.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>{book.author}</span><button onClick={() => setFavorites(favorites.filter((item) => item !== book.id))}>Hapus favorit</button></div></div>)}</div>}
-        {currentPage === "profil" && <form className="profile-form" onSubmit={saveProfile}><label>Nama lengkap<input value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} /></label><label>Email<input value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} /></label><label>NIM / NIS<input value={profile.nim} onChange={(event) => setProfile({ ...profile, nim: event.target.value })} /></label><button className="primary-button" type="submit">Simpan profil</button></form>}
+        {currentPage === "profil" && <form className="profile-form" onSubmit={saveProfile}><div className="photo-editor"><div className="photo-preview">{profilePhoto ? <img src={profilePhoto} alt="Foto profil" /> : (session?.name || "A").slice(0, 1)}</div><label>Unggah/ganti foto JPG/PNG maks. 2 MB<input type="file" accept=".jpg,.jpeg,.png" onChange={handlePhoto} /></label>{profilePhoto && <button type="button" className="danger-button" onClick={removePhoto}>Hapus foto</button>}</div><label>Nama lengkap<input value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} /></label><label>Email<input value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} /></label><label>NIM / NIS<input value={profile.nim} onChange={(event) => setProfile({ ...profile, nim: event.target.value })} /></label><button className="primary-button" type="submit">Simpan profil</button></form>}
       </div>
       {confirmBook && <div className="modal-backdrop"><div className="confirm-modal"><button className="modal-close" onClick={() => { setConfirmBook(null); navigate("/anggota/dashboard", { replace: true }); }}>×</button><span className="kicker">AJUKAN PEMINJAMAN</span><h2>Pinjam “{confirmBook.title}”?</h2><p>Masa pinjam 7 hari. Maksimal 3 buku aktif. Pengajuan perlu disetujui admin.</p><div className="confirm-actions"><button className="secondary-button" onClick={() => { setConfirmBook(null); navigate("/anggota/dashboard", { replace: true }); }}>Batal</button><button className="primary-button" onClick={() => applyLoan(confirmBook)}>Ajukan peminjaman</button></div></div></div>}
+      {detailLoan && <div className="modal-backdrop"><div className="detail-modal"><button className="modal-close" onClick={() => setDetailLoan(null)}>×</button><span className="kicker">DETAIL PEMINJAMAN</span><h2>{sampleBooks.find((book) => book.id === detailLoan.bookId)?.title}</h2><div className="detail-grid-info"><div><span>Tanggal pinjam</span><strong>{detailLoan.borrowedAt || "-"}</strong></div><div><span>Deadline pengembalian</span><strong>{detailLoan.dueAt || "-"}</strong></div><div><span>Sisa/keterlambatan</span><strong>{detailLoan.dueAt ? (Math.ceil((new Date(`${detailLoan.dueAt}T00:00:00`) - today) / 86400000) < 0 ? `Terlambat ${Math.abs(Math.ceil((new Date(`${detailLoan.dueAt}T00:00:00`) - today) / 86400000))} hari` : `Sisa ${Math.ceil((new Date(`${detailLoan.dueAt}T00:00:00`) - today) / 86400000)} hari`) : "-"}</strong></div><div><span>Status</span><strong>{detailLoan.status}</strong></div><div><span>Denda</span><strong>Rp{detailLoan.dueAt ? Math.max(0, Math.ceil((today - new Date(`${detailLoan.dueAt}T00:00:00`)) / 86400000)) * 1000 : 0}</strong></div></div></div></div>}
+      {payFine && <div className="modal-backdrop"><div className="detail-modal payment-modal"><button className="modal-close" onClick={() => setPayFine(false)}>×</button><span className="kicker">BAYAR DENDA VIA QRIS</span><h2>Rincian denda</h2><p>Total denda: <strong>Rp{fine.toLocaleString("id-ID")}</strong></p><img className="qris-image" src={QRIS_IMAGE} alt="QRIS pembayaran denda" /><div className="payment-status">Status: <strong>{finePayment.status}</strong>{finePayment.reason && <span>Alasan: {finePayment.reason}</span>}</div><div className="proof-upload"><label>Unggah bukti JPG/PNG maks. 2 MB<input type="file" accept=".jpg,.jpeg,.png" onChange={uploadProof} disabled={finePayment.status === "Ditolak" && paymentAttempts >= 3} /></label>{paymentProof && <img src={paymentProof} alt="Pratinjau bukti" />}<small>Sisa kesempatan: {Math.max(0, 3 - paymentAttempts)}</small>{finePayment.status === "Ditolak" && paymentAttempts >= 3 && <b>Hubungi admin</b>}</div></div></div>}
+      {logoutConfirm && <div className="modal-backdrop"><div className="confirm-modal"><span className="kicker">KONFIRMASI KELUAR</span><h2>Anda yakin mau keluar?</h2><div className="confirm-actions"><button className="secondary-button" onClick={() => setLogoutConfirm(false)}>Batal</button><button className="primary-button" onClick={confirmLogout}>Ya, Keluar</button></div></div></div>}
       {toast && <div className="toast-message">{toast}</div>}
     </section>
   );
