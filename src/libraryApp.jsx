@@ -95,6 +95,16 @@ function PublicShell({ children }) {
     navigate("/");
   }
 
+  function openCatalog() {
+    setMenuOpen(false);
+    if (location.pathname === "/") {
+      document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    navigate("/");
+    window.setTimeout(() => document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+  }
+
   return (
     <div className="ppi-app">
       <header className="ppi-header">
@@ -105,7 +115,7 @@ function PublicShell({ children }) {
           </button>
           <nav className={`main-menu ${menuOpen ? "menu-open" : ""}`} aria-label="Navigasi utama">
             <NavLink to="/" end onClick={() => setMenuOpen(false)}>Beranda</NavLink>
-            <NavLink to="/katalog" onClick={() => setMenuOpen(false)}>Katalog</NavLink>
+            <button className="menu-button" onClick={openCatalog}>Katalog</button>
             <NavLink to="/tentang" onClick={() => setMenuOpen(false)}>Tentang</NavLink>
             <NavLink to="/kontak" onClick={() => setMenuOpen(false)}>Kontak</NavLink>
           </nav>
@@ -121,7 +131,7 @@ function PublicShell({ children }) {
       <footer className="ppi-footer">
         <div className="ppi-container footer-grid">
           <div><AppLogo /><p>Tempat belajar, membaca, dan bertumbuh untuk seluruh masyarakat Indonesia.</p></div>
-          <div><strong>Navigasi</strong><Link to="/">Beranda</Link><Link to="/katalog">Katalog</Link><Link to="/tentang">Tentang</Link><Link to="/kontak">Kontak</Link></div>
+          <div><strong>Navigasi</strong><Link to="/">Beranda</Link><button className="footer-link" onClick={openCatalog}>Katalog</button><Link to="/tentang">Tentang</Link><Link to="/kontak">Kontak</Link></div>
           <div><strong>Jam buka</strong><span>Senin–Jumat: 08.00–20.00</span><span>Sabtu: 08.00–15.00</span><span>Minggu: Tutup</span></div>
           <div><strong>Ikuti kami</strong><div className="social-row"><a href="https://facebook.com" aria-label="Facebook"><Globe /></a><a href="https://instagram.com" aria-label="Instagram"><Camera /></a><a href="mailto:info@ppi.local" aria-label="Email"><Mail /></a></div></div>
         </div>
@@ -137,7 +147,16 @@ function HomePage() {
 
   function submitSearch(event) {
     event.preventDefault();
-    navigate(`/katalog?q=${encodeURIComponent(search.trim())}`);
+    const query = search.trim();
+    const url = query ? `/?q=${encodeURIComponent(query)}#katalog` : "/#katalog";
+    window.history.replaceState(null, "", url);
+    document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.dispatchEvent(new CustomEvent("ppi-catalog-search", { detail: query }));
+  }
+
+  function scrollToCatalog(category) {
+    if (category) window.dispatchEvent(new CustomEvent("ppi-catalog-category", { detail: category }));
+    document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   return (
@@ -165,22 +184,23 @@ function HomePage() {
       </section>
       <section className="ppi-section reveal">
         <div className="ppi-container">
-          <div className="section-heading"><div><span className="kicker">JELAJAHI KOLEKSI</span><h2>Kategori populer</h2></div><Link to="/katalog">Lihat katalog <ArrowRight size={16} /></Link></div>
-          <div className="category-grid">{categories.slice(1).map((category, index) => <Link to={`/katalog?kategori=${encodeURIComponent(category)}`} className={`category-card category-${index}`} key={category}><span><BookOpen /></span><strong>{category}</strong><small>{[320, 540, 410, 280, 360][index]} buku</small><ChevronRight /></Link>)}</div>
+          <div className="section-heading"><div><span className="kicker">JELAJAHI KOLEKSI</span><h2>Kategori populer</h2></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat katalog <ArrowRight size={16} /></button></div>
+          <div className="category-grid">{categories.slice(1).map((category, index) => <button onClick={() => scrollToCatalog(category)} className={`category-card category-${index}`} key={category}><span><BookOpen /></span><strong>{category}</strong><small>{[320, 540, 410, 280, 360][index]} buku</small><ChevronRight /></button>)}</div>
         </div>
       </section>
       <section className="ppi-section book-section reveal">
         <div className="ppi-container">
-          <div className="section-heading"><div><span className="kicker">BARU DI KOLEKSI</span><h2>Buku terbaru</h2></div><Link to="/katalog?urut=terbaru">Lihat semua <ArrowRight size={16} /></Link></div>
+          <div className="section-heading"><div><span className="kicker">BARU DI KOLEKSI</span><h2>Buku terbaru</h2></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat semua <ArrowRight size={16} /></button></div>
           <div className="book-grid home-book-grid">{sampleBooks.slice(3, 7).map((book) => <BookCard key={book.id} book={book} />)}</div>
         </div>
       </section>
       <section className="ppi-section soft-section reveal">
         <div className="ppi-container">
-          <div className="section-heading"><div><span className="kicker">PALING DIBACA</span><h2>Buku populer</h2></div><Link to="/katalog?urut=populer">Lihat semua <ArrowRight size={16} /></Link></div>
+          <div className="section-heading"><div><span className="kicker">PALING DIBACA</span><h2>Buku populer</h2></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat semua <ArrowRight size={16} /></button></div>
           <div className="book-grid home-book-grid">{sampleBooks.slice(0, 4).map((book) => <BookCard key={book.id} book={book} />)}</div>
         </div>
       </section>
+      <HomeCatalog />
       <section className="ppi-section soft-section reveal">
         <div className="ppi-container stats-grid">
           <div><strong><CountUp target={18800} suffix="+"></CountUp></strong><span>Koleksi buku</span></div><div><strong><CountUp target={12450} suffix="+"></CountUp></strong><span>Anggota aktif</span></div><div><strong><CountUp target={4320} suffix="+"></CountUp></strong><span>Peminjaman bulan ini</span></div><div><strong>08.00–20.00</strong><span>Jam layanan</span></div>
@@ -188,11 +208,51 @@ function HomePage() {
       </section>
       <section className="ppi-section reveal">
         <div className="ppi-container split-banner">
-          <div><span className="kicker">BELAJAR TANPA BATAS</span><h2>Perpustakaan yang selalu siap menemani.</h2><p>Temukan buku terbaru, ajukan peminjaman, pantau jatuh tempo, dan kelola aktivitas membaca dalam satu tempat.</p><Link className="primary-button" to="/katalog">Mulai jelajahi <ArrowRight size={16} /></Link></div>
+          <div><span className="kicker">BELAJAR TANPA BATAS</span><h2>Perpustakaan yang selalu siap menemani.</h2><p>Temukan buku terbaru, ajukan peminjaman, pantau jatuh tempo, dan kelola aktivitas membaca dalam satu tempat.</p><button className="primary-button" onClick={() => scrollToCatalog()}>Mulai jelajahi <ArrowRight size={16} /></button></div>
           <div className="banner-illustration"><CalendarDays /><span>Jadwal<br />membaca<br />hari ini</span></div>
         </div>
       </section>
     </>
+  );
+}
+
+function HomeCatalog() {
+  const initialQuery = new URLSearchParams(window.location.search).get("q") || "";
+  const [query, setQuery] = useState(initialQuery);
+  const [category, setCategory] = useState("Semua");
+  const [availability, setAvailability] = useState("Semua");
+
+  useEffect(() => {
+    const updateQuery = (event) => setQuery(event.detail || "");
+    const updateCategory = (event) => setCategory(event.detail || "Semua");
+    window.addEventListener("ppi-catalog-search", updateQuery);
+    window.addEventListener("ppi-catalog-category", updateCategory);
+    return () => {
+      window.removeEventListener("ppi-catalog-search", updateQuery);
+      window.removeEventListener("ppi-catalog-category", updateCategory);
+    };
+  }, []);
+
+  const filtered = sampleBooks.filter((book) => {
+    const normalized = query.trim().toLowerCase();
+    const matchQuery = !normalized || `${book.title} ${book.author} ${book.isbn}`.toLowerCase().includes(normalized);
+    const matchCategory = category === "Semua" || book.category === category;
+    const matchAvailability = availability === "Semua" || (availability === "Tersedia" ? book.stock > 0 : book.stock === 0);
+    return matchQuery && matchCategory && matchAvailability;
+  });
+
+  return (
+    <section className="ppi-section home-catalog reveal" id="katalog">
+      <div className="ppi-container">
+        <div className="section-heading"><div><span className="kicker">KATALOG BUKU</span><h2>Temukan buku yang ingin kamu baca</h2></div><span className="catalog-count">{filtered.length} buku</span></div>
+        <div className="home-catalog-tools">
+          <label className="home-catalog-search"><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari judul, penulis, atau ISBN..." /></label>
+          <select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select>
+          <select value={availability} onChange={(event) => setAvailability(event.target.value)}><option>Semua</option><option>Tersedia</option><option>Habis</option></select>
+        </div>
+        {filtered.length ? <div className="book-grid home-catalog-grid">{filtered.map((book) => <BookCard key={book.id} book={book} />)}</div> : <div className="empty-state"><Search /><h2>Belum ada hasil</h2><p>Coba kata kunci atau filter lain.</p></div>}
+      </div>
+    </section>
   );
 }
 
@@ -785,18 +845,23 @@ function MemberPage() {
   ];
   const currentPage = page === "dashboard" || page === "peminjaman" || page === "riwayat" || page === "favorit" || page === "profil" ? page : "dashboard";
 
+  function openHomeCatalog() {
+    navigate("/");
+    window.setTimeout(() => document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+  }
+
   return (
     <section className="member-page">
       <aside className="member-sidebar"><Link className="app-logo" to="/"><span className="logo-mark"><Library /></span><span className="logo-copy"><strong>Perpustakaan</strong><small>Pendidikan Indonesia</small></span></Link><nav>{memberNav.map(([key, label]) => <button className={currentPage === key ? "active" : ""} key={key} onClick={() => navigate(`/anggota/${key}`)}>{label}</button>)}</nav><button className="member-logout" onClick={() => { localStorage.removeItem("ppi-session"); navigate("/"); }}>Keluar</button></aside>
       <div className="member-content">
         <div className="member-top"><div><span className="kicker">AREA ANGGOTA</span><h1>{currentPage === "dashboard" ? `Halo, ${session?.name || "Anggota"}!` : memberNav.find(([key]) => key === currentPage)?.[1]}</h1>{currentPage === "dashboard" && <p className="member-intro">Cari buku, ajukan peminjaman, dan pantau jatuh tempo dari dashboard ini.</p>}</div><span className="member-avatar">{(session?.name || "A").slice(0, 1)}</span></div>
-        {currentPage === "dashboard" && <div className="member-quick-actions"><button className="primary-button" onClick={() => navigate("/katalog")}>Pinjam buku <ArrowRight size={16} /></button><button className="secondary-button" onClick={() => navigate("/anggota/peminjaman")}>Lihat peminjaman</button></div>}
+        {currentPage === "dashboard" && <div className="member-quick-actions"><button className="primary-button" onClick={openHomeCatalog}>Pinjam buku <ArrowRight size={16} /></button><button className="secondary-button" onClick={() => navigate("/anggota/peminjaman")}>Lihat peminjaman</button></div>}
         {currentPage === "dashboard" && <>
           <div className="member-stats"><div><strong>{activeLoans.filter((loan) => loan.status === "Dipinjam").length}</strong><span>Buku dipinjam</span></div><div><strong>{activeLoans.filter((loan) => loan.status === "Menunggu persetujuan").length}</strong><span>Menunggu persetujuan</span></div><div><strong>Rp{fine.toLocaleString("id-ID")}</strong><span>Denda saat ini</span></div></div>
-          <div className="member-panel"><div className="panel-heading"><strong>Peminjaman aktif</strong><button onClick={() => navigate("/katalog")}>Cari buku</button></div>{activeLoans.filter((loan) => loan.status === "Dipinjam").map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); const overdue = new Date(`${loan.dueAt}T00:00:00`) < today; const daysLate = overdue ? Math.ceil((today - new Date(`${loan.dueAt}T00:00:00`)) / 86400000) : 0; return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>Jatuh tempo: {new Date(`${loan.dueAt}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</span>{overdue && <b className="overdue-label">Terlambat {daysLate} hari · Denda Rp{(daysLate * 1000).toLocaleString("id-ID")}</b>}</div><button disabled={loan.extended || overdue} onClick={() => extendLoan(loan)}>{loan.extended ? "Sudah diperpanjang" : overdue ? "Tidak bisa diperpanjang" : "Perpanjang 7 hari"}</button></div>; })}</div>
+          <div className="member-panel"><div className="panel-heading"><strong>Peminjaman aktif</strong><button onClick={openHomeCatalog}>Cari buku</button></div>{activeLoans.filter((loan) => loan.status === "Dipinjam").map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); const overdue = new Date(`${loan.dueAt}T00:00:00`) < today; const daysLate = overdue ? Math.ceil((today - new Date(`${loan.dueAt}T00:00:00`)) / 86400000) : 0; return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>Jatuh tempo: {new Date(`${loan.dueAt}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</span>{overdue && <b className="overdue-label">Terlambat {daysLate} hari · Denda Rp{(daysLate * 1000).toLocaleString("id-ID")}</b>}</div><button disabled={loan.extended || overdue} onClick={() => extendLoan(loan)}>{loan.extended ? "Sudah diperpanjang" : overdue ? "Tidak bisa diperpanjang" : "Perpanjang 7 hari"}</button></div>; })}</div>
           <div className="member-notice"><strong>Notifikasi</strong><span>{fine ? `Denda Rp${fine.toLocaleString("id-ID")} karena keterlambatan.` : "Tidak ada denda saat ini."}</span><span>Pengajuan peminjaman diproses maksimal 1×24 jam.</span></div>
         </>}
-        {currentPage === "peminjaman" && <div className="member-panel"><div className="panel-heading"><strong>Pengajuan & peminjaman</strong><button onClick={() => navigate("/katalog")}>Ajukan buku baru</button></div>{activeLoans.map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>{loan.status}</span></div><b>{loan.status === "Menunggu persetujuan" ? "Menunggu admin" : "Dipinjam"}</b></div>; })}</div>}
+        {currentPage === "peminjaman" && <div className="member-panel"><div className="panel-heading"><strong>Pengajuan & peminjaman</strong><button onClick={openHomeCatalog}>Ajukan buku baru</button></div>{activeLoans.map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>{loan.status}</span></div><b>{loan.status === "Menunggu persetujuan" ? "Menunggu admin" : "Dipinjam"}</b></div>; })}</div>}
         {currentPage === "riwayat" && <div className="member-panel"><div className="panel-heading"><strong>Riwayat peminjaman</strong></div>{loans.filter((loan) => loan.status === "Dikembalikan").map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>Dikembalikan: {new Date(`${loan.returnedAt}T00:00:00`).toLocaleDateString("id-ID")}</span></div><b>Selesai</b></div>; })}</div>}
         {currentPage === "favorit" && <div className="favorite-grid">{favorites.map((id) => sampleBooks.find((book) => book.id === id)).filter(Boolean).map((book) => <div className="favorite-card" key={book.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>{book.author}</span><button onClick={() => setFavorites(favorites.filter((item) => item !== book.id))}>Hapus favorit</button></div></div>)}</div>}
         {currentPage === "profil" && <form className="profile-form" onSubmit={saveProfile}><label>Nama lengkap<input value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} /></label><label>Email<input value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} /></label><label>NIM / NIS<input value={profile.nim} onChange={(event) => setProfile({ ...profile, nim: event.target.value })} /></label><button className="primary-button" type="submit">Simpan profil</button></form>}
