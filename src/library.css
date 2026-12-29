@@ -67,6 +67,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .eyebrow, .kicker { display: inline-flex; align-items: center; gap: 8px; color: var(--orange-dark); font-size: 10px; font-weight: 700; letter-spacing: 1.7px; }
 .eyebrow > span { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 5px rgba(232,134,50,.14); }
 .hero-copy h1, .inner-page h1, .login-card h1 { margin: 16px 0 18px; font: 600 clamp(40px,5vw,70px)/1.08 "Poppins",sans-serif; letter-spacing: -2.5px; color: var(--navy-dark); }
+.scroll-word-title { perspective: 700px; }
+.scroll-word { display: inline-block; transform-origin: 50% 100%; will-change: transform, opacity; }
+.scroll-word-accent { color: var(--orange); }
 .hero-copy h1 em { color: var(--orange); font-style: normal; }
 .hero-copy > p { max-width: 590px; color: var(--muted); font-size: 15px; line-height: 1.8; }
 .hero-search { display: flex; align-items: center; gap: 12px; max-width: 650px; margin-top: 28px; padding: 8px 8px 8px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); color: var(--muted); }

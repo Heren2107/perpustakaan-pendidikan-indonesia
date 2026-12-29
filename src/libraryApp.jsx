@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -17,7 +17,13 @@ import {
   Users,
   X,
 } from "lucide-react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+import { motion } from "motion/react";
 import "./library.css";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const categories = ["Semua", "Fiksi", "Pendidikan", "Sains", "Sejarah", "Teknologi"];
 const QRIS_IMAGE = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="280" height="280" viewBox="0 0 280 280"><rect width="280" height="280" fill="#fff"/><rect x="18" y="18" width="70" height="70" fill="#123654"/><rect x="192" y="18" width="70" height="70" fill="#123654"/><rect x="18" y="192" width="70" height="70" fill="#123654"/><rect x="36" y="36" width="34" height="34" fill="#fff"/><rect x="210" y="36" width="34" height="34" fill="#fff"/><rect x="36" y="210" width="34" height="34" fill="#fff"/><g fill="#123654"><rect x="105" y="25" width="18" height="18"/><rect x="140" y="25" width="18" height="18"/><rect x="105" y="60" width="18" height="18"/><rect x="158" y="70" width="18" height="18"/><rect x="105" y="105" width="18" height="18"/><rect x="140" y="105" width="18" height="18"/><rect x="175" y="105" width="18" height="18"/><rect x="105" y="140" width="18" height="18"/><rect x="140" y="140" width="18" height="18"/><rect x="175" y="140" width="18" height="18"/><rect x="105" y="175" width="18" height="18"/><rect x="140" y="175" width="18" height="18"/><rect x="210" y="105" width="18" height="18"/><rect x="245" y="140" width="18" height="18"/><rect x="210" y="175" width="18" height="18"/><rect x="245" y="210" width="18" height="18"/><rect x="175" y="245" width="18" height="18"/><rect x="105" y="245" width="18" height="18"/></g><text x="140" y="270" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#e88632">QRIS</text></svg>`);
@@ -48,6 +54,52 @@ function readSession() {
     return null;
   }
 
+  function ScrollWordTitle({ text, breakAfter = -1, accentFrom = 999, tag = "h1", className = "" }) {
+    const ref = useRef(null);
+    const Tag = tag;
+    const words = text.split(" ");
+
+    useEffect(() => {
+      const elements = ref.current?.querySelectorAll(".scroll-word");
+      if (!elements?.length) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        gsap.set(elements, { opacity: 1, yPercent: 0, rotationX: 0 });
+        return;
+      }
+      const context = gsap.context(() => {
+        gsap.fromTo(elements,
+          { opacity: 0, yPercent: 115, rotationX: -35 },
+          {
+            opacity: 1,
+            yPercent: 0,
+            rotationX: 0,
+            duration: .65,
+            stagger: .065,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: ref.current,
+              start: "top 82%",
+              toggleActions: "play none none none",
+              once: true,
+            },
+          },
+        );
+      }, ref);
+      return () => context.revert();
+    }, [text]);
+
+    return (
+      <Tag ref={ref} className={`scroll-word-title ${className}`}>
+        {words.map((word, index) => (
+          <Fragment key={`${word}-${index}`}>
+            <span className={`scroll-word ${index >= accentFrom ? "scroll-word-accent" : ""}`}>{word}</span>
+            {index === breakAfter ? <br /> : index < words.length - 1 ? " " : ""}
+          </Fragment>
+        ))}
+      </Tag>
+    );
+  }
+
 }
 
 function AppLogo() {
@@ -71,6 +123,21 @@ function PublicShell({ children }) {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("ppi-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    const lenis = new Lenis({
+      autoRaf: true,
+      smoothWheel: true,
+      duration: 1.15,
+      wheelMultiplier: .95,
+    });
+    const update = () => ScrollTrigger.update();
+    lenis.on("scroll", update);
+    return () => {
+      lenis.off("scroll", update);
+      lenis.destroy();
+    };
+  }, []);
 
   useEffect(() => {
     const elements = document.querySelectorAll(".reveal");
@@ -165,7 +232,7 @@ function HomePage() {
         <div className="ppi-container hero-grid">
           <div className="hero-copy">
             <span className="eyebrow"><span /> PERPUSTAKAAN UNTUK SEMUA</span>
-            <h1>Temukan ilmu.<br /><em>Mulai perjalananmu.</em></h1>
+            <ScrollWordTitle text="Temukan ilmu. Mulai perjalananmu." breakAfter={1} accentFrom={2} className="hero-title" />
             <p>Jelajahi ribuan koleksi buku, pinjam dengan mudah, dan tumbuhkan kebiasaan membaca setiap hari.</p>
             <form className="hero-search" onSubmit={submitSearch}>
               <Search size={20} />
@@ -184,19 +251,19 @@ function HomePage() {
       </section>
       <section className="ppi-section reveal">
         <div className="ppi-container">
-          <div className="section-heading"><div><span className="kicker">JELAJAHI KOLEKSI</span><h2>Kategori populer</h2></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat katalog <ArrowRight size={16} /></button></div>
+          <div className="section-heading"><div><span className="kicker">JELAJAHI KOLEKSI</span><ScrollWordTitle text="Kategori populer" tag="h2" /></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat katalog <ArrowRight size={16} /></button></div>
           <div className="category-grid">{categories.slice(1).map((category, index) => <button onClick={() => scrollToCatalog(category)} className={`category-card category-${index}`} key={category}><span><BookOpen /></span><strong>{category}</strong><small>{sampleBooks.filter((book) => book.category === category).length} buku</small><ChevronRight /></button>)}</div>
         </div>
       </section>
       <section className="ppi-section book-section reveal">
         <div className="ppi-container">
-          <div className="section-heading"><div><span className="kicker">BARU DI KOLEKSI</span><h2>Buku terbaru</h2></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat semua <ArrowRight size={16} /></button></div>
+          <div className="section-heading"><div><span className="kicker">BARU DI KOLEKSI</span><ScrollWordTitle text="Buku terbaru" tag="h2" /></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat semua <ArrowRight size={16} /></button></div>
           <div className="book-grid home-book-grid">{sampleBooks.slice(3, 7).map((book) => <BookCard key={book.id} book={book} />)}</div>
         </div>
       </section>
       <section className="ppi-section soft-section reveal">
         <div className="ppi-container">
-          <div className="section-heading"><div><span className="kicker">PALING DIBACA</span><h2>Buku populer</h2></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat semua <ArrowRight size={16} /></button></div>
+          <div className="section-heading"><div><span className="kicker">PALING DIBACA</span><ScrollWordTitle text="Buku populer" tag="h2" /></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat semua <ArrowRight size={16} /></button></div>
           <div className="book-grid home-book-grid">{sampleBooks.slice(0, 4).map((book) => <BookCard key={book.id} book={book} />)}</div>
         </div>
       </section>
@@ -207,7 +274,7 @@ function HomePage() {
       </section>
       <section className="ppi-section reveal">
         <div className="ppi-container split-banner">
-          <div><span className="kicker">BELAJAR TANPA BATAS</span><h2>Perpustakaan yang selalu siap menemani.</h2><p>Temukan buku terbaru, ajukan peminjaman, pantau jatuh tempo, dan kelola aktivitas membaca dalam satu tempat.</p><button className="primary-button" onClick={() => scrollToCatalog()}>Mulai jelajahi <ArrowRight size={16} /></button></div>
+          <div><span className="kicker">BELAJAR TANPA BATAS</span><ScrollWordTitle text="Perpustakaan yang selalu siap menemani." tag="h2" /><p>Temukan buku terbaru, ajukan peminjaman, pantau jatuh tempo, dan kelola aktivitas membaca dalam satu tempat.</p><button className="primary-button" onClick={() => scrollToCatalog()}>Mulai jelajahi <ArrowRight size={16} /></button></div>
           <div className="banner-illustration"><CalendarDays /><span>Jadwal<br />membaca<br />hari ini</span></div>
         </div>
       </section>
@@ -275,7 +342,7 @@ function CatalogPage() {
     <section className="ppi-section catalog-page">
       <div className="ppi-container">
         <span className="kicker">KATALOG PERPUSTAKAAN</span>
-        <h1>Temukan bacaan berikutnya</h1>
+        <ScrollWordTitle text="Temukan bacaan berikutnya" />
         <p className="page-lead">Cari berdasarkan judul, penulis, atau ISBN, lalu gunakan filter untuk menemukan buku yang tepat.</p>
         <form className="catalog-search" onSubmit={submitSearch}><Search /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari judul, penulis, atau ISBN..." /><button>Cari</button></form>
         <div className="catalog-layout">
@@ -297,12 +364,19 @@ function CatalogPage() {
 
 function BookCard({ book, showBorrow = false, onBorrow }) {
   return (
-    <article className="book-card">
+    <motion.article
+      className="book-card"
+      initial={{ opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: .14 }}
+      transition={{ duration: .52, ease: [.22,.75,.25,1] }}
+      whileHover={{ y: -7, boxShadow: "0 18px 42px rgba(20,55,84,.18)" }}
+    >
       <Link className={`book-cover cover-${book.cover}`} to={`/katalog/${book.id}`}>
         <span className="cover-tag">{book.tag}</span><span className="cover-brand">PPI</span><strong>{book.title}</strong><small>{book.author}</small>
       </Link>
       <div className="book-card-copy"><span>{book.category} · {book.year}</span><Link to={`/katalog/${book.id}`}>{book.title}</Link><small>{book.author}</small><div><b className={book.stock ? "in-stock" : "out-stock"}>{book.stock ? "Tersedia" : "Stok habis"}</b><span>★ {book.rating}</span></div>{showBorrow && <button className="catalog-borrow-button" disabled={!book.stock} onClick={onBorrow}>{book.stock ? "Pinjam" : "Stok habis"} <ArrowRight size={13} /></button>}</div>
-    </article>
+    </motion.article>
   );
 }
 
