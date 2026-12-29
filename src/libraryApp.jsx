@@ -99,12 +99,7 @@ function PublicShell({ children }) {
 
   function openCatalog() {
     setMenuOpen(false);
-    if (location.pathname === "/") {
-      document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-    navigate("/");
-    window.setTimeout(() => document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    navigate("/katalog");
   }
 
   return (
@@ -157,15 +152,11 @@ function HomePage() {
   function submitSearch(event) {
     event.preventDefault();
     const query = search.trim();
-    const url = query ? `/?q=${encodeURIComponent(query)}#katalog` : "/#katalog";
-    window.history.replaceState(null, "", url);
-    document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    window.dispatchEvent(new CustomEvent("ppi-catalog-search", { detail: query }));
+    navigate(query ? `/katalog?q=${encodeURIComponent(query)}` : "/katalog");
   }
 
   function scrollToCatalog(category) {
-    if (category) window.dispatchEvent(new CustomEvent("ppi-catalog-category", { detail: category }));
-    document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    navigate(category ? `/katalog?kategori=${encodeURIComponent(category)}` : "/katalog");
   }
 
   return (
@@ -209,7 +200,6 @@ function HomePage() {
           <div className="book-grid home-book-grid">{sampleBooks.slice(0, 4).map((book) => <BookCard key={book.id} book={book} />)}</div>
         </div>
       </section>
-      <HomeCatalog />
       <section className="ppi-section soft-section reveal">
         <div className="ppi-container stats-grid">
           <div><strong><CountUp target={sampleBooks.length}></CountUp></strong><span>Koleksi buku</span></div><div><strong><CountUp target={3}></CountUp></strong><span>Anggota aktif</span></div><div><strong><CountUp target={loansForStats.length}></CountUp></strong><span>Transaksi aktif</span></div><div><strong>08.00–20.00</strong><span>Jam layanan</span></div>
@@ -225,46 +215,6 @@ function HomePage() {
   );
 }
 
-function HomeCatalog() {
-  const initialQuery = new URLSearchParams(window.location.search).get("q") || "";
-  const [query, setQuery] = useState(initialQuery);
-  const [category, setCategory] = useState("Semua");
-  const [availability, setAvailability] = useState("Semua");
-
-  useEffect(() => {
-    const updateQuery = (event) => setQuery(event.detail || "");
-    const updateCategory = (event) => setCategory(event.detail || "Semua");
-    window.addEventListener("ppi-catalog-search", updateQuery);
-    window.addEventListener("ppi-catalog-category", updateCategory);
-    return () => {
-      window.removeEventListener("ppi-catalog-search", updateQuery);
-      window.removeEventListener("ppi-catalog-category", updateCategory);
-    };
-  }, []);
-
-  const filtered = sampleBooks.filter((book) => {
-    const normalized = query.trim().toLowerCase();
-    const matchQuery = !normalized || `${book.title} ${book.author} ${book.isbn}`.toLowerCase().includes(normalized);
-    const matchCategory = category === "Semua" || book.category === category;
-    const matchAvailability = availability === "Semua" || (availability === "Tersedia" ? book.stock > 0 : book.stock === 0);
-    return matchQuery && matchCategory && matchAvailability;
-  });
-
-  return (
-    <section className="ppi-section home-catalog reveal" id="katalog">
-      <div className="ppi-container">
-        <div className="section-heading"><div><span className="kicker">KATALOG BUKU</span><h2>Temukan buku yang ingin kamu baca</h2></div><span className="catalog-count">{filtered.length} buku</span></div>
-        <div className="home-catalog-tools">
-          <label className="home-catalog-search"><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari judul, penulis, atau ISBN..." /></label>
-          <select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select>
-          <select value={availability} onChange={(event) => setAvailability(event.target.value)}><option>Semua</option><option>Tersedia</option><option>Habis</option></select>
-        </div>
-        {filtered.length ? <div className="book-grid home-catalog-grid">{filtered.map((book) => <BookCard key={book.id} book={book} />)}</div> : <div className="empty-state"><Search /><h2>Belum ada hasil</h2><p>Coba kata kunci atau filter lain.</p></div>}
-      </div>
-    </section>
-  );
-}
-
 function CatalogPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -274,7 +224,6 @@ function CatalogPage() {
   const year = params.get("tahun") || "Semua";
   const availability = params.get("stok") || "Semua";
   const sort = params.get("urut") || "terbaru";
-  const page = Math.max(1, Number(params.get("halaman") || 1));
 
   useEffect(() => {
     setLoading(true);
@@ -298,6 +247,14 @@ function CatalogPage() {
   }, [availability, category, params, sort, year]);
 
   const visible = filtered;
+
+  function borrowFromCatalog(book) {
+    const session = readSession();
+    localStorage.setItem("ppi-pending-book", book.id);
+    if (!session) navigate("/login");
+    else if (session.role === "member") navigate(`/anggota/dashboard?pinjam=${book.id}`);
+    else navigate("/admin/dashboard");
+  }
 
   function updateParams(next, resetPage = true) {
     const nextParams = new URLSearchParams(params);
@@ -330,7 +287,7 @@ function CatalogPage() {
           </aside>
           <div className="catalog-results">
             <div className="result-toolbar"><span>{filtered.length} buku ditemukan</span><label>Urutkan<select value={sort} onChange={(event) => updateParams({ urut: event.target.value })}><option value="terbaru">Terbaru</option><option value="populer">Terpopuler</option><option value="judul">Judul A–Z</option></select></label></div>
-            {loading ? <div className="book-grid catalog-book-grid">{Array.from({ length: 8 }, (_, index) => <div className="skeleton-card" key={index}><i /><span /><span /></div>)}</div> : visible.length ? <div className="book-grid catalog-book-grid">{visible.map((book) => <BookCard key={book.id} book={book} />)}</div> : <div className="empty-state"><Search /><h2>Hasil pencarian kosong</h2><p>Coba kata kunci, kategori, tahun, atau ketersediaan lain.</p><button className="primary-button" onClick={() => { setSearch(""); navigate("/katalog"); }}>Tampilkan semua buku</button></div>}
+            {loading ? <div className="book-grid catalog-book-grid">{Array.from({ length: 8 }, (_, index) => <div className="skeleton-card" key={index}><i /><span /><span /></div>)}</div> : visible.length ? <div className="book-grid catalog-book-grid">{visible.map((book) => <BookCard key={book.id} book={book} showBorrow onBorrow={() => borrowFromCatalog(book)} />)}</div> : <div className="empty-state"><Search /><h2>Hasil pencarian kosong</h2><p>Coba kata kunci, kategori, tahun, atau ketersediaan lain.</p><button className="primary-button" onClick={() => { setSearch(""); navigate("/katalog"); }}>Tampilkan semua buku</button></div>}
           </div>
         </div>
       </div>
@@ -338,13 +295,13 @@ function CatalogPage() {
   );
 }
 
-function BookCard({ book }) {
+function BookCard({ book, showBorrow = false, onBorrow }) {
   return (
     <article className="book-card">
       <Link className={`book-cover cover-${book.cover}`} to={`/katalog/${book.id}`}>
         <span className="cover-tag">{book.tag}</span><span className="cover-brand">PPI</span><strong>{book.title}</strong><small>{book.author}</small>
       </Link>
-      <div className="book-card-copy"><span>{book.category} · {book.year}</span><Link to={`/katalog/${book.id}`}>{book.title}</Link><small>{book.author}</small><div><b className={book.stock ? "in-stock" : "out-stock"}>{book.stock ? "Tersedia" : "Stok habis"}</b><span>★ {book.rating}</span></div></div>
+      <div className="book-card-copy"><span>{book.category} · {book.year}</span><Link to={`/katalog/${book.id}`}>{book.title}</Link><small>{book.author}</small><div><b className={book.stock ? "in-stock" : "out-stock"}>{book.stock ? "Tersedia" : "Stok habis"}</b><span>★ {book.rating}</span></div>{showBorrow && <button className="catalog-borrow-button" disabled={!book.stock} onClick={onBorrow}>{book.stock ? "Pinjam" : "Stok habis"} <ArrowRight size={13} /></button>}</div>
     </article>
   );
 }
@@ -986,8 +943,7 @@ function MemberPage() {
   const currentPage = page === "dashboard" || page === "peminjaman" || page === "riwayat" || page === "favorit" || page === "profil" ? page : "dashboard";
 
   function openHomeCatalog() {
-    navigate("/");
-    window.setTimeout(() => document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    navigate("/katalog");
   }
 
   return (

@@ -144,6 +144,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .book-card-copy > a { display: block; margin-top: 5px; color: var(--text); font: 600 14px "Poppins",sans-serif; }
 .book-card-copy > small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
 .book-card-copy > div { display: flex; justify-content: space-between; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 8px; }
+.catalog-borrow-button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 10px; padding: 9px 12px; border: 0; border-radius: 7px; background: var(--orange); color: #fff; font-size: 9px; font-weight: 700; }
+.catalog-borrow-button:hover:not(:disabled) { background: var(--orange-dark); }
+.catalog-borrow-button:disabled { background: #9b9b94; cursor: not-allowed; }
 .in-stock { color: #3f7a55; }.out-stock { color: #bd6431; }
 .catalog-page { padding-top: 85px; }
 .catalog-page h1 { margin: 12px 0 10px; font: 600 clamp(36px,4vw,56px)/1.1 "Poppins",sans-serif; color: var(--navy-dark); }
