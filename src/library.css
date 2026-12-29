@@ -225,6 +225,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .member-content { padding: 55px 6%; }
 .member-top { display: flex; align-items: center; justify-content: space-between; }
 .member-top h1 { margin: 8px 0 0; font: 600 34px "Poppins",sans-serif; color: var(--navy-dark); }
+.member-intro { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+.member-quick-actions { display: flex; gap: 10px; margin-top: 22px; }
+.overdue-label { color: #b05a3d !important; font-size: 9px !important; }
 .member-avatar { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 50%; background: var(--orange); color: #fff; font-weight: 700; }
 .member-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-top: 28px; }
 .member-stats div { padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
