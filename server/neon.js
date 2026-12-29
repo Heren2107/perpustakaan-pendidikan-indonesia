@@ -8,7 +8,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { promisify } from "node:util";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const scrypt = promisify(scryptCallback);
@@ -124,7 +124,7 @@ const seedBooks = [
   ["Indonesia dalam Arus Sejarah", "Taufik Abdullah", "Sejarah", 2012, 4.6, "9789794618491", "Ichtiar Baru", "RAK S-18", 1, "Rangkaian sejarah Indonesia melalui politik, ekonomi, sosial, dan budaya.", "cream", "Sejarah"],
 ];
 
-async function initialize() {
+export async function initialize() {
   await query(`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY,email TEXT UNIQUE NOT NULL,name TEXT NOT NULL,nim TEXT,password_salt TEXT,password_hash TEXT,role TEXT NOT NULL DEFAULT 'member',created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
   await query(`CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at BIGINT NOT NULL)`);
   await query(`CREATE TABLE IF NOT EXISTS categories (id SERIAL PRIMARY KEY,name TEXT UNIQUE NOT NULL)`);
@@ -364,9 +364,14 @@ app.use((error, request, response, next) => {
   response.status(500).json({ error: "Terjadi kesalahan pada server." });
 });
 
-initialize()
-  .then(() => app.listen(port, "127.0.0.1", () => console.log(`PPI Neon API listening on http://127.0.0.1:${port}`)))
-  .catch((error) => {
-    console.error("Database initialization failed.", error);
-    process.exit(1);
-  });
+export { app };
+
+const directRun = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (directRun) {
+  initialize()
+    .then(() => app.listen(port, "127.0.0.1", () => console.log(`PPI Neon API listening on http://127.0.0.1:${port}`)))
+    .catch((error) => {
+      console.error("Database initialization failed.", error);
+      process.exit(1);
+    });
+}
