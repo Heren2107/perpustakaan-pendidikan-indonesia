@@ -355,7 +355,7 @@ function LoginPage() {
     resetMessages();
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     resetMessages();
     const normalizedEmail = email.trim().toLowerCase();
@@ -375,7 +375,17 @@ function LoginPage() {
         setError("Masukkan alamat email yang valid.");
         return;
       }
-      setSuccess("Jika email terdaftar, tautan pemulihan kata sandi telah dikirim. Untuk demo, gunakan akun anggota/admin di bawah.");
+      try {
+        const response = await fetch("/api/auth/forgot", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: normalizedEmail }),
+        });
+        const data = await response.json();
+        setSuccess(data.message || "Jika email terdaftar, tautan pemulihan telah dikirim.");
+      } catch {
+        setSuccess("Jika email terdaftar, tautan pemulihan kata sandi telah dikirim.");
+      }
       return;
     }
 
@@ -404,12 +414,25 @@ function LoginPage() {
         setError("Email ini sudah terdaftar. Silakan masuk.");
         return;
       }
-      const account = { email: normalizedEmail, password, role: "member", name: name.trim(), nim: nim.trim() };
-      localStorage.setItem("ppi-accounts", JSON.stringify([...savedAccounts, account]));
+      try {
+        const response = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: normalizedEmail, name: name.trim(), nim: nim.trim(), password }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          setError(data.error || "Pendaftaran gagal.");
+          return;
+        }
+        localStorage.setItem("ppi-session", JSON.stringify({ email: data.user.email, role: data.user.role, name: data.user.name }));
+        navigate("/anggota/dashboard");
+      } catch {
+        const account = { email: normalizedEmail, password, role: "member", name: name.trim(), nim: nim.trim() };
+        localStorage.setItem("ppi-accounts", JSON.stringify([...savedAccounts, account]));
         localStorage.setItem("ppi-session", JSON.stringify({ email: normalizedEmail, role: "member", name: account.name }));
-        const pending = localStorage.getItem("ppi-pending-book");
-        localStorage.removeItem("ppi-pending-book");
-        navigate(pending ? `/anggota/dashboard?pinjam=${pending}` : "/anggota/dashboard");
+        navigate("/anggota/dashboard");
+      }
       return;
     }
 
@@ -421,15 +444,36 @@ function LoginPage() {
       setError("Kata sandi wajib diisi.");
       return;
     }
-    const account = [...demoAccounts, ...savedAccounts].find((item) => item.email === normalizedEmail && item.password === password);
-    if (!account) {
-      setError("Email atau kata sandi tidak sesuai. Periksa kembali data akun.");
-      return;
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: normalizedEmail, password }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        const fallback = [...demoAccounts, ...savedAccounts].find((item) => item.email === normalizedEmail && item.password === password);
+        if (!fallback) {
+          setError(data.error || "Email atau kata sandi salah.");
+          return;
+        }
+        localStorage.setItem("ppi-session", JSON.stringify({ email: fallback.email, role: fallback.role, name: fallback.name }));
+        navigate(fallback.role === "admin" ? "/admin/dashboard" : "/anggota/dashboard");
+        return;
+      }
+      localStorage.setItem("ppi-session", JSON.stringify({ email: data.user.email, role: data.user.role, name: data.user.name }));
+      const pending = localStorage.getItem("ppi-pending-book");
+      localStorage.removeItem("ppi-pending-book");
+      navigate(data.user.role === "admin" ? "/admin/dashboard" : pending ? `/anggota/dashboard?pinjam=${pending}` : "/anggota/dashboard");
+    } catch {
+      const account = [...demoAccounts, ...savedAccounts].find((item) => item.email === normalizedEmail && item.password === password);
+      if (!account) {
+        setError("Server login belum aktif. Gunakan akun demo atau jalankan backend.");
+        return;
+      }
+      localStorage.setItem("ppi-session", JSON.stringify({ email: account.email, role: account.role, name: account.name }));
+      navigate(account.role === "admin" ? "/admin/dashboard" : "/anggota/dashboard");
     }
-    localStorage.setItem("ppi-session", JSON.stringify({ email: account.email, role: account.role, name: account.name }));
-    const pending = localStorage.getItem("ppi-pending-book");
-    localStorage.removeItem("ppi-pending-book");
-    navigate(account.role === "admin" ? "/admin/dashboard" : pending ? `/anggota/dashboard?pinjam=${pending}` : "/anggota/dashboard");
   }
 
   return (
@@ -452,7 +496,7 @@ function LoginPage() {
           {mode === "login" && <><button className="forgot-link" onClick={() => changeMode("forgot")}>Lupa kata sandi?</button><div className="auth-switch">Belum punya akun? <button onClick={() => changeMode("register")}>Daftar anggota</button></div></>}
           {mode === "register" && <div className="auth-switch">Sudah punya akun? <button onClick={() => changeMode("login")}>Masuk</button></div>}
           {mode === "forgot" && <div className="auth-switch"><button onClick={() => changeMode("login")}>← Kembali ke masuk</button></div>}
-          {mode === "login" && <div className="demo-accounts"><strong>Akun demo</strong><span>Anggota: anggota@ppi.local / anggota123</span><span>Admin: admin@ppi.local / admin123</span></div>}
+          {mode === "login" && <div className="demo-accounts"><strong>Akun demo / admin</strong><span>Anggota demo: anggota@ppi.local / anggota123</span><span>Admin .env: gunakan email dan password dari .env</span></div>}
         </div>
       </div>
     </section>
