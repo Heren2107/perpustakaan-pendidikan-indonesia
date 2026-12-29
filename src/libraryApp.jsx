@@ -47,14 +47,7 @@ function readTheme() {
   return localStorage.getItem("ppi-theme") || "light";
 }
 
-function readSession() {
-  try {
-    return JSON.parse(localStorage.getItem("ppi-session") || "null");
-  } catch {
-    return null;
-  }
-
-  function ScrollWordTitle({ text, breakAfter = -1, accentFrom = 999, tag = "h1", className = "" }) {
+function ScrollWordTitle({ text, breakAfter = -1, accentFrom = 999, tag = "h1", className = "" }) {
     const ref = useRef(null);
     const Tag = tag;
     const words = text.split(" ");
@@ -98,8 +91,14 @@ function readSession() {
         ))}
       </Tag>
     );
-  }
+}
 
+function readSession() {
+  try {
+    return JSON.parse(localStorage.getItem("ppi-session") || "null");
+  } catch {
+    return null;
+  }
 }
 
 function AppLogo() {
