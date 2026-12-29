@@ -146,6 +146,13 @@ function PublicShell({ children }) {
 function HomePage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const loansForStats = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("ppi-loans") || "[]");
+    } catch {
+      return [];
+    }
+  })();
 
   function submitSearch(event) {
     event.preventDefault();
@@ -174,7 +181,7 @@ function HomePage() {
               <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari judul, penulis, atau ISBN..." aria-label="Cari buku" />
               <button type="submit">Cari buku <ArrowRight size={16} /></button>
             </form>
-            <div className="hero-trust"><span><Users /> 12.450 anggota</span><span><BookOpen /> 18.800 buku</span></div>
+            <div className="hero-trust"><span><Users /> 3 anggota aktif</span><span><BookOpen /> {sampleBooks.length} buku koleksi</span></div>
           </div>
           <div className="hero-visual">
             <div className="hero-circle" />
@@ -187,7 +194,7 @@ function HomePage() {
       <section className="ppi-section reveal">
         <div className="ppi-container">
           <div className="section-heading"><div><span className="kicker">JELAJAHI KOLEKSI</span><h2>Kategori populer</h2></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat katalog <ArrowRight size={16} /></button></div>
-          <div className="category-grid">{categories.slice(1).map((category, index) => <button onClick={() => scrollToCatalog(category)} className={`category-card category-${index}`} key={category}><span><BookOpen /></span><strong>{category}</strong><small>{[320, 540, 410, 280, 360][index]} buku</small><ChevronRight /></button>)}</div>
+          <div className="category-grid">{categories.slice(1).map((category, index) => <button onClick={() => scrollToCatalog(category)} className={`category-card category-${index}`} key={category}><span><BookOpen /></span><strong>{category}</strong><small>{sampleBooks.filter((book) => book.category === category).length} buku</small><ChevronRight /></button>)}</div>
         </div>
       </section>
       <section className="ppi-section book-section reveal">
@@ -205,7 +212,7 @@ function HomePage() {
       <HomeCatalog />
       <section className="ppi-section soft-section reveal">
         <div className="ppi-container stats-grid">
-          <div><strong><CountUp target={18800} suffix="+"></CountUp></strong><span>Koleksi buku</span></div><div><strong><CountUp target={12450} suffix="+"></CountUp></strong><span>Anggota aktif</span></div><div><strong><CountUp target={4320} suffix="+"></CountUp></strong><span>Peminjaman bulan ini</span></div><div><strong>08.00–20.00</strong><span>Jam layanan</span></div>
+          <div><strong><CountUp target={sampleBooks.length}></CountUp></strong><span>Koleksi buku</span></div><div><strong><CountUp target={3}></CountUp></strong><span>Anggota aktif</span></div><div><strong><CountUp target={loansForStats.length}></CountUp></strong><span>Transaksi aktif</span></div><div><strong>08.00–20.00</strong><span>Jam layanan</span></div>
         </div>
       </section>
       <section className="ppi-section reveal">
@@ -418,8 +425,8 @@ function LoginPage() {
     resetMessages();
     const normalizedEmail = email.trim().toLowerCase();
     const demoAccounts = [
-      { email: "anggota@ppi.local", password: "anggota123", role: "member", name: "Anggota Demo", nim: "20260001" },
-      { email: "admin@ppi.local", password: "admin123", role: "admin", name: "Admin Demo", nim: "ADMIN" },
+      { email: "anggota@ppi.local", password: "anggota123", role: "member", name: "Anggota Uji", nim: "20260001" },
+      { email: "admin@ppi.local", password: "admin123", role: "admin", name: "Admin Uji", nim: "ADMIN" },
     ];
     let savedAccounts = [];
     try {
@@ -554,7 +561,7 @@ function LoginPage() {
           {mode === "login" && <><button className="forgot-link" onClick={() => changeMode("forgot")}>Lupa kata sandi?</button><div className="auth-switch">Belum punya akun? <button onClick={() => changeMode("register")}>Daftar anggota</button></div></>}
           {mode === "register" && <div className="auth-switch">Sudah punya akun? <button onClick={() => changeMode("login")}>Masuk</button></div>}
           {mode === "forgot" && <div className="auth-switch"><button onClick={() => changeMode("login")}>← Kembali ke masuk</button></div>}
-          {mode === "login" && <div className="demo-accounts"><strong>Akun demo / admin</strong><span>Anggota demo: anggota@ppi.local / anggota123</span><span>Admin .env: gunakan email dan password dari .env</span></div>}
+          {mode === "login" && <div className="demo-accounts"><strong>Akun uji / admin</strong><span>Anggota uji: anggota@ppi.local / anggota123</span><span>Admin .env: gunakan email dan password dari .env</span></div>}
         </div>
       </div>
     </section>
@@ -604,7 +611,7 @@ function AdminPage() {
   const [members, setMembers] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("ppi-members") || "null") || [
-        { id: "m1", name: "Anggota Demo", nim: "20260001", email: "anggota@ppi.local", contact: "0812-3456-7890", status: "Aktif", lastActivity: "2026-12-28" },
+        { id: "m1", name: "Anggota Uji", nim: "20260001", email: "anggota@ppi.local", contact: "0812-3456-7890", status: "Aktif", lastActivity: "2026-12-28" },
         { id: "m2", name: "Nadia Putri", nim: "20260002", email: "nadia@example.local", contact: "0813-5555-0102", status: "Tidak Aktif", lastActivity: "2026-06-01" },
         { id: "m3", name: "Raka Wijaya", nim: "20260003", email: "raka@example.local", contact: "0812-9999-0203", status: "Dinonaktifkan", lastActivity: "2026-05-10" },
       ];
@@ -766,7 +773,11 @@ function AdminPage() {
   const filteredMembers = members.filter((member) => memberFilter === "Semua" || memberEffectiveStatus(member) === memberFilter);
   const detailMember = detailLoan ? members.find((member) => member.id === detailLoan.memberId) || members[0] : null;
   const detailBook = detailLoan ? sampleBooks.find((book) => book.id === detailLoan.bookId) : null;
-  const chart = [8, 12, 9, 16, 21, 18, 25, 22, 30, 27, 35, 41];
+  const chart = Array.from({ length: 12 }, (_, month) => loans.filter((loan) => {
+    const date = loan.borrowedAt ? new Date(`${loan.borrowedAt}T00:00:00`) : null;
+    return date && date.getFullYear() === 2026 && date.getMonth() === month;
+  }).length);
+  const chartMax = Math.max(1, ...chart);
 
   return (
     <section className="admin-page">
@@ -775,7 +786,7 @@ function AdminPage() {
         <div className="admin-top"><div><span className="kicker">PANEL ADMIN</span><h1>{menu.find(([key]) => key === currentPage)?.[1]}</h1></div><span className="admin-avatar">{session?.name?.slice(0, 1) || "A"}</span></div>
         {currentPage === "dashboard" && <>
           <div className="admin-stat-grid"><div><strong>{books.length}</strong><span>Total buku</span></div><div><strong>{members.length}</strong><span>Anggota</span></div><div><strong>{borrowed.length}</strong><span>Dipinjam</span></div><div><strong>{pending.length}</strong><span>Menunggu persetujuan</span></div></div>
-          <div className="admin-chart-panel"><div className="panel-heading"><strong>Peminjaman per bulan</strong><span>2026</span></div><div className="bar-chart">{chart.map((value, index) => <div key={index}><i style={{ height: `${value * 2}px` }} /><span>{["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Ags","Sep","Okt","Nov","Des"][index]}</span></div>)}</div></div>
+          <div className="admin-chart-panel"><div className="panel-heading"><strong>Peminjaman per bulan</strong><span>2026</span></div><div className="bar-chart">{chart.map((value, index) => <div key={index}><i style={{ height: `${value ? Math.max(16, (value / chartMax) * 150) : 4}px` }} /><span>{["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Ags","Sep","Okt","Nov","Des"][index]}</span></div>)}</div></div>
           <div className="admin-table-panel"><div className="panel-heading"><strong>Pengajuan terbaru</strong><button onClick={() => navigate("/admin/peminjaman")}>Lihat semua</button></div>{pending.slice(0, 5).map((loan) => <div className="admin-row" key={loan.id}><strong>{sampleBooks.find((book) => book.id === loan.bookId)?.title || loan.bookId}</strong><span>Menunggu persetujuan</span><button onClick={() => approveLoan(loan)}>Setujui</button></div>)}</div>
         </>}
         {currentPage === "buku" && <><div className="admin-toolbar"><strong>{books.length} buku</strong><button className="primary-button" onClick={() => setBookForm({})}>Tambah buku</button></div>{bookForm && <form className="admin-form" onSubmit={saveBook}><strong>{bookForm.id ? "Ubah buku" : "Tambah buku"}</strong><div className="form-grid"><label>Judul<input name="title" defaultValue={bookForm.title || ""} required /></label><label>Penulis<input name="author" defaultValue={bookForm.author || ""} required /></label><label>Kategori<select name="category" defaultValue={bookForm.category || categories[0]}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label><label>Tahun<input name="year" type="number" defaultValue={bookForm.year || 2026} required /></label><label>ISBN<input name="isbn" defaultValue={bookForm.isbn || ""} required /></label><label>Penerbit<input name="publisher" defaultValue={bookForm.publisher || ""} required /></label><label>Lokasi rak<input name="location" defaultValue={bookForm.location || ""} required /></label><label>Stok<input name="stock" type="number" min="0" defaultValue={bookForm.stock || 0} required /></label></div><div className="form-actions"><button type="button" className="secondary-button" onClick={() => setBookForm(null)}>Batal</button><button className="primary-button" type="submit">Simpan</button></div></form>}<div className="admin-table-panel">{books.map((book) => <div className="admin-row" key={book.id}><div><strong>{book.title}</strong><span>{book.author} · {book.category} · Stok {book.stock}</span></div><button onClick={() => setBookForm(book)}>Ubah</button><button className="danger-button" onClick={() => setDeleteTarget({ type: "book", id: book.id, label: book.title })}>Hapus</button></div>)}</div></>}
@@ -823,7 +834,7 @@ function MemberPage() {
       return ["2", "6"];
     }
   });
-  const [profile, setProfile] = useState(() => ({ name: session?.name || "Anggota Demo", email: session?.email || "anggota@ppi.local", nim: "20260001" }));
+  const [profile, setProfile] = useState(() => ({ name: session?.name || "Anggota Uji", email: session?.email || "anggota@ppi.local", nim: "20260001" }));
   const [toast, setToast] = useState("");
   const [confirmBook, setConfirmBook] = useState(null);
   const [detailLoan, setDetailLoan] = useState(null);
