@@ -7,6 +7,9 @@ import {
   ChevronRight,
   Clock3,
   Camera,
+  Eye,
+  EyeOff,
+  Heart,
   Globe,
   Library,
   Mail,
@@ -507,6 +510,7 @@ function LoginPage() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   function resetMessages() {
     setError("");
@@ -650,7 +654,7 @@ function LoginPage() {
           <form className="auth-form" onSubmit={submit}>
             {mode === "register" && <><label>Nama lengkap<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nama lengkap" autoComplete="name" required /></label><label>NIM / NIS<input value={nim} onChange={(event) => setNim(event.target.value)} placeholder="Contoh: 20260001" autoComplete="username" required /></label></>}
             <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nama@email.com" autoComplete="email" required /></label>
-            {mode !== "forgot" && <label>Kata sandi<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Minimal 8 karakter" autoComplete={mode === "register" ? "new-password" : "current-password"} minLength={mode === "register" ? 8 : undefined} required /></label>}
+            {mode !== "forgot" && <label>Kata sandi<div className="password-field"><input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Minimal 8 karakter" autoComplete={mode === "register" ? "new-password" : "current-password"} minLength={mode === "register" ? 8 : undefined} required /><button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} aria-label="Tampilkan atau sembunyikan kata sandi">{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></label>}
             {mode === "register" && <label>Konfirmasi kata sandi<input type="password" value={confirm} onChange={(event) => setConfirm(event.target.value)} placeholder="Ulangi kata sandi" autoComplete="new-password" minLength={8} required /></label>}
             {error && <div className="form-error" role="alert">{error}</div>}
             {success && <div className="form-success" role="status">{success}</div>}
@@ -659,7 +663,7 @@ function LoginPage() {
           {mode === "login" && <><button className="forgot-link" onClick={() => changeMode("forgot")}>Lupa kata sandi?</button><div className="auth-switch">Belum punya akun? <button onClick={() => changeMode("register")}>Daftar anggota</button></div></>}
           {mode === "register" && <div className="auth-switch">Sudah punya akun? <button onClick={() => changeMode("login")}>Masuk</button></div>}
           {mode === "forgot" && <div className="auth-switch"><button onClick={() => changeMode("login")}>← Kembali ke masuk</button></div>}
-          {mode === "login" && <div className="demo-accounts"><strong>Akun uji / admin</strong><span>Anggota uji: anggota@ppi.local / anggota123</span><span>Admin .env: gunakan email dan password dari .env</span></div>}
+          {mode === "login" && <div className="demo-accounts"><div className="demo-accounts-head"><strong>Akun uji / admin</strong><button type="button" className="demo-fill-btn" onClick={() => { setEmail("anggota@ppi.local"); setPassword("anggota123"); resetMessages(); }}>Isi akun anggota</button></div><span>Anggota: <b>anggota@ppi.local</b> / <b>anggota123</b></span><span>Admin: gunakan email & kata sandi dari file .env</span></div>}<Link className="auth-back-home" to="/">← Kembali ke beranda</Link>
         </div>
       </div>
     </section>
@@ -1127,6 +1131,7 @@ export default function LibraryApp() {
         <Route path="/kontak" element={<SimplePage kicker="KONTAK" title="Hubungi kami" text="Pertanyaan, saran, atau bantuan layanan dapat dikirim melalui kontak perpustakaan." />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/anggota/dashboard" element={<MemberPage />} />
+        <Route path="/anggota/katalog" element={<MemberPage />} />
         <Route path="/anggota/peminjaman" element={<MemberPage />} />
         <Route path="/anggota/riwayat" element={<MemberPage />} />
         <Route path="/anggota/favorit" element={<MemberPage />} />

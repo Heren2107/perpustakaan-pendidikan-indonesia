@@ -143,6 +143,8 @@ export default function TunnelBookSlider({ books }) {
     baseSpeed: 6.4, // Auto-glide speed (deg/sec) — positive glides left -> right like the video
     hoverFactor: 1, // Smoothly lerped to 0.15 when hovering a card
     isHovered: false,
+    hoveredIndex: -1,
+    cardHover: new Array(SLOT_COUNT).fill(0),
     isDragging: false,
     dragStartX: 0,
     dragStartAngle: 0,
@@ -207,7 +209,7 @@ export default function TunnelBookSlider({ books }) {
   }, []);
 
   const applyTransforms = useCallback(() => {
-    const { angle, geom } = animRef.current;
+    const { angle, geom, cardHover, hoveredIndex } = animRef.current;
     const { radius, renderScale } = geom;
     const cards = cardRefs.current;
     for (let i = 0; i < cards.length; i += 1) {
@@ -223,13 +225,18 @@ export default function TunnelBookSlider({ books }) {
       const rad = (thetaDeg * Math.PI) / 180;
       const x = Math.sin(rad) * radius;
       const z = radius * (1 - Math.cos(rad));
+      const h = cardHover[i] || 0;
+      const zoomScale = renderScale * (1 + h * 0.34);
+      const zPop = z + h * 34;
       // Soft atmospheric fade right as cards enter/exit the outer frame edge
       const fade = absDeg > 78 ? Math.max(0, 1 - (absDeg - 78) / 8) : 1;
       node.style.visibility = "visible";
       node.style.opacity = fade.toFixed(3);
-      // Higher z-index toward edges so closer cards always layer cleanly over center cards
-      node.style.zIndex = String(Math.round(absDeg * 10));
-      node.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(2)}px, 0px, ${z.toFixed(2)}px) rotateY(${(-thetaDeg).toFixed(3)}deg) scale(${renderScale})`;
+      // Hovered card floats cleanly above neighbors, then settles back into its exact layer
+      node.style.zIndex = hoveredIndex === i || h > 0.08
+        ? String(900 + Math.round(h * 100))
+        : String(Math.round(absDeg * 10));
+      node.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(2)}px, 0px, ${zPop.toFixed(2)}px) rotateY(${(-thetaDeg * (1 - h * 0.35)).toFixed(3)}deg) scale(${zoomScale.toFixed(4)})`;
     }
   }, []);
 
@@ -247,6 +254,14 @@ export default function TunnelBookSlider({ books }) {
         // Smoothly slow down while user hovers a card so clicking feels effortless
         const targetHover = state.isHovered ? 0.14 : 1;
         state.hoverFactor += (targetHover - state.hoverFactor) * Math.min(1, dt * 7);
+
+        // Smoothly zoom hovered card forward and return it when cursor moves away
+        const lerpRate = Math.min(1, dt * 11);
+        for (let i = 0; i < SLOT_COUNT; i += 1) {
+          const goal = state.hoveredIndex === i && !state.isDragging ? 1 : 0;
+          state.cardHover[i] += (goal - state.cardHover[i]) * lerpRate;
+          if (state.cardHover[i] < 0.002 && goal === 0) state.cardHover[i] = 0;
+        }
 
         if (!state.isDragging) {
           const autoVel = state.isPlaying ? state.baseSpeed * state.hoverFactor : 0;
@@ -367,6 +382,7 @@ export default function TunnelBookSlider({ books }) {
         onPointerLeave={() => {
           handlePointerUp();
           animRef.current.isHovered = false;
+          animRef.current.hoveredIndex = -1;
         }}
         onPointerCancel={handlePointerUp}
         onWheel={handleWheel}
@@ -389,15 +405,19 @@ export default function TunnelBookSlider({ books }) {
               aria-label={`Lihat buku ${book.title} oleh ${book.author}`}
               onPointerEnter={() => {
                 animRef.current.isHovered = true;
+                animRef.current.hoveredIndex = idx;
               }}
               onPointerLeave={() => {
                 animRef.current.isHovered = false;
+                if (animRef.current.hoveredIndex === idx) animRef.current.hoveredIndex = -1;
               }}
               onFocus={() => {
                 animRef.current.isHovered = true;
+                animRef.current.hoveredIndex = idx;
               }}
               onBlur={() => {
                 animRef.current.isHovered = false;
+                if (animRef.current.hoveredIndex === idx) animRef.current.hoveredIndex = -1;
               }}
               onClick={() => {
                 if (animRef.current.dragMoved) return;

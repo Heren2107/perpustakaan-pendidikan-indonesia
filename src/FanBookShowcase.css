@@ -61,11 +61,59 @@
 }
 
 .fb-board-right {
-  transform: translate3d(0, 0, -10px) rotateY(-9deg);
+  transform: translate3d(0, 0, -10px) rotateY(-6deg);
 }
 
 .fb-board-left {
-  transform: translate3d(0, 0, -10px) rotateY(-171deg);
+  transform: translate3d(0, 0, 10px) rotateY(-18deg);
+  transform-style: preserve-3d;
+}
+
+.fb-cover-art {
+  position: absolute;
+  inset: 0;
+  padding: clamp(18px, 2.8vw, 32px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 80% 20%, rgba(232, 134, 50, 0.24), transparent 55%),
+    linear-gradient(145deg, #1b3d5c 0%, #0d2236 100%);
+  box-shadow:
+    inset 6px 0 12px rgba(255, 255, 255, 0.08),
+    inset 0 0 0 1px rgba(232, 134, 50, 0.35);
+  color: #fffaf2;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.fb-cover-art::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(232, 134, 50, 0.38);
+  border-radius: 3px 11px 11px 3px;
+  pointer-events: none;
+}
+
+.fb-cover-kicker {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #f0a254;
+  margin-bottom: 10px;
+}
+
+.fb-cover-art strong {
+  font: 600 clamp(24px, 3vw, 36px)/1.05 "Playfair Display", "Poppins", serif;
+  letter-spacing: -0.5px;
+}
+
+.fb-cover-art small {
+  margin-top: 14px;
+  font-size: 10px;
+  color: rgba(255, 250, 242, 0.7);
 }
 
 .fb-spine {

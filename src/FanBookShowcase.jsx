@@ -14,6 +14,9 @@ export default function FanBookShowcase({ books }) {
   const pageRefs = useRef([]);
   const lightRefs = useRef([]);
   const bookWrapperRef = useRef(null);
+  const leftBoardRef = useRef(null);
+  const rightBoardRef = useRef(null);
+  const navRef = useRef(null);
 
   // Use top-rated popular/favorite books (up to 8 pages)
   const pages = useMemo(() => {
@@ -40,6 +43,8 @@ export default function FanBookShowcase({ books }) {
     tiltY: 0,
     targetTiltX: 0,
     targetTiltY: 0,
+    openness: 0, // 0 = closed book, 1 = open fanned spread
+    targetOpenness: 0,
   });
 
   // Keep target synced when user clicks buttons/dots
@@ -53,14 +58,53 @@ export default function FanBookShowcase({ books }) {
     let rafId = 0;
     let last = performance.now();
 
+    // Compute scroll-driven targetOpenness:
+    // Closed (0) before entering -> smoothly opens (1) in center -> closes (0) at bottom exit
+    // Reverses smoothly when scrolling back up!
+    const updateScrollOpenness = () => {
+      const el = stageRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      const center = rect.top + rect.height * 0.5;
+      // Open phase: center enters from 1.02*vh -> 0.68*vh
+      const enterProgress = clamp((vh * 1.02 - center) / (vh * 0.34), 0, 1);
+      // Close phase: center exits from 0.28*vh -> -0.04*vh
+      const exitProgress = clamp((center - vh * -0.04) / (vh * 0.32), 0, 1);
+      animRef.current.targetOpenness = Math.min(enterProgress, exitProgress);
+    };
+
+    updateScrollOpenness();
+    window.addEventListener("scroll", updateScrollOpenness, { passive: true });
+    window.addEventListener("resize", updateScrollOpenness);
+
     const renderPages = () => {
       const state = animRef.current;
       const pos = state.pos;
+      const open = state.openness;
+      // Smooth cubic ease on openness
+      const openEase = open * open * (3 - 2 * open);
       const n = pages.length;
 
-      // Subtle 3D book tilt following pointer
+      // Closed book centers nicely and tilts slightly to show hardcover & spine
       if (bookWrapperRef.current) {
-        bookWrapperRef.current.style.transform = `rotateX(${(5 + state.tiltX).toFixed(2)}deg) rotateY(${state.tiltY.toFixed(2)}deg)`;
+        const closedShiftX = -70 * (1 - openEase);
+        const closedRotY = 18 * (1 - openEase);
+        bookWrapperRef.current.style.transform = `translate3d(${closedShiftX.toFixed(2)}px, 0px, 0px) rotateX(${(5 + state.tiltX * openEase).toFixed(2)}deg) rotateY(${(closedRotY + state.tiltY * openEase).toFixed(2)}deg)`;
+      }
+
+      if (leftBoardRef.current) {
+        const leftBoardAngle = -18 + (-171 - -18) * openEase;
+        const leftBoardZ = 10 - 20 * openEase;
+        leftBoardRef.current.style.transform = `translate3d(0, 0, ${leftBoardZ.toFixed(2)}px) rotateY(${leftBoardAngle.toFixed(2)}deg)`;
+        leftBoardRef.current.style.zIndex = openEase < 0.45 ? "300" : "10";
+      }
+      if (rightBoardRef.current) {
+        const rightBoardAngle = -6 + (-9 - -6) * openEase;
+        rightBoardRef.current.style.transform = `translate3d(0, 0, -10px) rotateY(${rightBoardAngle.toFixed(2)}deg)`;
+      }
+      if (navRef.current) {
+        navRef.current.style.opacity = openEase.toFixed(3);
       }
 
       for (let i = 0; i < n; i += 1) {
@@ -79,8 +123,12 @@ export default function FanBookShowcase({ books }) {
         const rightOpen = Math.max(14, 38 - Math.min(rightOrder, 5) * 4.8);
         const leftOpen = Math.max(14, 38 - Math.min(leftOrder, 5) * 4.8);
 
-        const rightAngle = -rightOpen;
-        const leftAngle = -(180 - leftOpen);
+        const targetRightAngle = -rightOpen;
+        const targetLeftAngle = -(180 - leftOpen);
+        const closedAngle = -12;
+
+        const rightAngle = closedAngle + (targetRightAngle - closedAngle) * openEase;
+        const leftAngle = closedAngle + (targetLeftAngle - closedAngle) * openEase;
 
         // Smooth ease-in-out curve during page flip
         const eased = t * t * (3 - 2 * t);
@@ -88,7 +136,7 @@ export default function FanBookShowcase({ books }) {
 
         // Sub-millimeter spine stacking so deep pages (order > 5) never Z-fight
         const zOffset = t > 0.02 && t < 0.98
-          ? Math.sin(t * Math.PI) * 10
+          ? Math.sin(t * Math.PI) * 10 * openEase
           : t >= 0.98
             ? -Math.max(0, leftOrder - 5) * 1.6
             : -Math.max(0, rightOrder - 5) * 1.6;
@@ -107,7 +155,7 @@ export default function FanBookShowcase({ books }) {
         const lightEl = lightRefs.current[i];
         if (lightEl) {
           const lightSweep = -35 + t * 170;
-          const lightAlpha = Math.sin(t * Math.PI) * 0.42;
+          const lightAlpha = Math.sin(t * Math.PI) * 0.42 * openEase;
           lightEl.style.opacity = lightAlpha.toFixed(3);
           lightEl.style.backgroundPosition = `${lightSweep.toFixed(1)}% 50%`;
         }
@@ -119,9 +167,10 @@ export default function FanBookShowcase({ books }) {
       last = now;
       const state = animRef.current;
 
-      // Smoothly lerp pointer tilt
+      // Smoothly lerp pointer tilt & scroll open/close state
       state.tiltX += (state.targetTiltX - state.tiltX) * Math.min(1, dt * 8);
       state.tiltY += (state.targetTiltY - state.tiltY) * Math.min(1, dt * 8);
+      state.openness += (state.targetOpenness - state.openness) * Math.min(1, dt * 6.5);
 
       if (!state.isDragging) {
         // Spring toward target page
@@ -143,7 +192,11 @@ export default function FanBookShowcase({ books }) {
 
     renderPages();
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", updateScrollOpenness);
+      window.removeEventListener("resize", updateScrollOpenness);
+    };
   }, [pages]);
 
   const handlePointerDown = (event) => {
@@ -248,8 +301,14 @@ export default function FanBookShowcase({ books }) {
         <div className="fb-book-shadow" aria-hidden="true" />
         <div ref={bookWrapperRef} className="fb-book">
           {/* Physical 3D hardcover boards & central spine */}
-          <div className="fb-board fb-board-left" aria-hidden="true" />
-          <div className="fb-board fb-board-right" aria-hidden="true" />
+          <div ref={leftBoardRef} className="fb-board fb-board-left" aria-hidden="true">
+            <div className="fb-cover-art">
+              <span className="fb-cover-kicker">KOLEKSI PILIHAN</span>
+              <strong>Buku<br />Favorit</strong>
+              <small>Perpustakaan Pendidikan Indonesia</small>
+            </div>
+          </div>
+          <div ref={rightBoardRef} className="fb-board fb-board-right" aria-hidden="true" />
           <div className="fb-spine" aria-hidden="true">
             <span />
             <span />
@@ -318,7 +377,7 @@ export default function FanBookShowcase({ books }) {
         </div>
       </div>
 
-      <div className="fb-nav">
+      <div ref={navRef} className="fb-nav">
         <button
           type="button"
           className="fb-nav-btn"
