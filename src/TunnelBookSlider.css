@@ -1,0 +1,298 @@
+.tfs-section {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  padding: 52px 0 36px;
+  background:
+    radial-gradient(ellipse 65% 55% at 50% 58%, rgba(232, 134, 50, 0.08), transparent 70%),
+    linear-gradient(180deg, var(--cream-2) 0%, var(--surface) 100%);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+  outline: none;
+}
+
+:root[data-theme="dark"] .tfs-section {
+  background:
+    radial-gradient(ellipse 65% 55% at 50% 58%, rgba(131, 185, 217, 0.1), transparent 70%),
+    linear-gradient(180deg, #0b1c2a 0%, #081521 100%);
+}
+
+.tfs-section:focus-visible {
+  box-shadow: inset 0 0 0 3px rgba(232, 134, 50, 0.35);
+}
+
+.tfs-title {
+  margin: 0 0 12px;
+  padding: 0 24px;
+  text-align: center;
+  font: 600 clamp(26px, 3vw, 38px)/1.18 "Playfair Display", "Poppins", serif;
+  letter-spacing: -0.6px;
+  color: var(--navy-dark);
+}
+
+/* 3D concave cylinder viewport */
+.tfs-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(320px, 42vw, 520px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  perspective-origin: 50% 50%;
+}
+
+.tfs-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.tfs-ring {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.tfs-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+  box-shadow:
+    0 22px 48px rgba(10, 25, 41, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  transition: filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tfs-cover-fill {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 18px;
+  position: relative;
+}
+
+/* When real cover photo is loaded, hide typographic overlay cleanly so photo shines */
+.tfs-cover-fill.has-photo .tfs-motif,
+.tfs-cover-fill.has-photo .tfs-card-top,
+.tfs-cover-fill.has-photo .tfs-card-title,
+.tfs-cover-fill.has-photo .tfs-card-bottom,
+.tfs-cover-fill.has-photo .real-cover-fallback {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tfs-card:hover,
+.tfs-card:focus-visible {
+  filter: brightness(1.06);
+  box-shadow:
+    0 28px 60px rgba(10, 25, 41, 0.36),
+    inset 0 0 0 3px rgba(232, 134, 50, 0.9);
+  outline: none;
+}
+
+.tfs-card-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  opacity: 0.78;
+}
+
+.tfs-card-title {
+  position: relative;
+  z-index: 2;
+  margin: auto 0 10px;
+  font: 700 clamp(22px, 2.2vw, 30px)/1.08 "Poppins", sans-serif;
+  letter-spacing: -0.7px;
+  overflow-wrap: break-word;
+}
+
+.tfs-card-bottom {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid currentColor;
+  border-top-color: color-mix(in srgb, currentColor 24%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tfs-card-author {
+  opacity: 0.85;
+  line-height: 1.25;
+}
+
+.tfs-card-rating {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+/* Bold abstract poster graphics per card */
+.tfs-motif {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tfs-motif-rings {
+  width: 240px;
+  height: 240px;
+  right: -70px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 22px solid;
+  border-radius: 50%;
+  opacity: 0.85;
+}
+
+.tfs-motif-rings i,
+.tfs-motif-rings b {
+  position: absolute;
+  inset: 28px;
+  border: 18px solid;
+  border-radius: 50%;
+}
+
+.tfs-motif-rings b {
+  inset: 72px;
+  border-width: 14px;
+}
+
+.tfs-motif-sun {
+  width: 170px;
+  height: 170px;
+  right: -46px;
+  top: 22%;
+  border-radius: 50%;
+  opacity: 0.24;
+}
+
+.tfs-motif-arch {
+  width: 150px;
+  height: 220px;
+  left: 50%;
+  bottom: -60px;
+  transform: translateX(-50%);
+  border-radius: 90px 90px 0 0;
+  opacity: 0.22;
+}
+
+.tfs-motif-dots {
+  display: grid;
+  grid-template-columns: repeat(3, 18px);
+  gap: 12px;
+  right: 18px;
+  top: 54px;
+  opacity: 0.24;
+}
+
+.tfs-motif-dots i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: block;
+}
+
+.tfs-motif-wave {
+  width: 240px;
+  height: 140px;
+  left: -40px;
+  bottom: -55px;
+  border-radius: 55% 45% 0 0;
+  transform: rotate(-14deg);
+  opacity: 0.26;
+}
+
+.tfs-motif-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 46px);
+  gap: 12px;
+  right: -12px;
+  top: 66px;
+  opacity: 0.25;
+}
+
+.tfs-motif-grid i {
+  display: block;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: currentColor;
+}
+
+.tfs-motif-bands {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  right: -18px;
+  top: 48px;
+  width: 140px;
+  opacity: 0.2;
+  transform: rotate(-12deg);
+}
+
+.tfs-motif-bands i {
+  display: block;
+  height: 16px;
+  border-radius: 99px;
+  background: currentColor;
+}
+
+.tfs-motif-orbit {
+  width: 200px;
+  height: 200px;
+  left: -50px;
+  bottom: -40px;
+  border: 14px dashed;
+  border-radius: 50%;
+  opacity: 0.28;
+}
+
+.tfs-motif-split {
+  width: 140px;
+  height: 360px;
+  right: -65px;
+  top: -10px;
+  transform: rotate(18deg);
+  opacity: 0.22;
+}
+
+@media (max-width: 720px) {
+  .tfs-section {
+    padding: 16px 0;
+  }
+
+  .tfs-stage {
+    height: 310px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tfs-card {
+    transition: none;
+  }
+}

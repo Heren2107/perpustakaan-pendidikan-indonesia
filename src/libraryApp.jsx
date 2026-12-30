@@ -21,6 +21,9 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { motion } from "motion/react";
+import BookCover from "./BookCover.jsx";
+import FanBookShowcase from "./FanBookShowcase.jsx";
+import TunnelBookSlider from "./TunnelBookSlider.jsx";
 import "./library.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -29,18 +32,18 @@ const categories = ["Semua", "Fiksi", "Pendidikan", "Sains", "Sejarah", "Teknolo
 const QRIS_IMAGE = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="280" height="280" viewBox="0 0 280 280"><rect width="280" height="280" fill="#fff"/><rect x="18" y="18" width="70" height="70" fill="#123654"/><rect x="192" y="18" width="70" height="70" fill="#123654"/><rect x="18" y="192" width="70" height="70" fill="#123654"/><rect x="36" y="36" width="34" height="34" fill="#fff"/><rect x="210" y="36" width="34" height="34" fill="#fff"/><rect x="36" y="210" width="34" height="34" fill="#fff"/><g fill="#123654"><rect x="105" y="25" width="18" height="18"/><rect x="140" y="25" width="18" height="18"/><rect x="105" y="60" width="18" height="18"/><rect x="158" y="70" width="18" height="18"/><rect x="105" y="105" width="18" height="18"/><rect x="140" y="105" width="18" height="18"/><rect x="175" y="105" width="18" height="18"/><rect x="105" y="140" width="18" height="18"/><rect x="140" y="140" width="18" height="18"/><rect x="175" y="140" width="18" height="18"/><rect x="105" y="175" width="18" height="18"/><rect x="140" y="175" width="18" height="18"/><rect x="210" y="105" width="18" height="18"/><rect x="245" y="140" width="18" height="18"/><rect x="210" y="175" width="18" height="18"/><rect x="245" y="210" width="18" height="18"/><rect x="175" y="245" width="18" height="18"/><rect x="105" y="245" width="18" height="18"/></g><text x="140" y="270" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#e88632">QRIS</text></svg>`);
 
 const sampleBooks = [
-  { id: "1", title: "Laskar Pelangi", author: "Andrea Hirata", isbn: "9789793062792", category: "Fiksi", year: 2005, publisher: "Bentang Pustaka", location: "RAK F-01", stock: 5, status: "Tersedia", rating: 4.9, cover: "coral", synopsis: "Kisah sepuluh anak dari keluarga miskin di Belitung yang berjuang menuntut ilmu dan mempertahankan mimpi.", tag: "Terpopuler" },
-  { id: "2", title: "Filosofi Teras", author: "Henry Manampiring", isbn: "9786024125189", category: "Pendidikan", year: 2018, publisher: "Kompas", location: "RAK P-12", stock: 3, status: "Tersedia", rating: 4.8, cover: "navy", synopsis: "Panduan praktis menerapkan filsafat Stoik untuk menghadapi kecemasan dan membangun ketenangan.", tag: "Pilihan" },
-  { id: "3", title: "Bumi Manusia", author: "Pramoedya Ananta Toer", isbn: "9789799731232", category: "Sejarah", year: 1980, publisher: "Hasta Mitra", location: "RAK S-04", stock: 0, status: "Habis", rating: 4.9, cover: "gold", synopsis: "Novel sejarah tentang cinta, penjajahan, pendidikan, dan pergulatan manusia dalam masa kolonial.", tag: "Klasik" },
+  { id: "1", title: "Laskar Pelangi", author: "Andrea Hirata", isbn: "9789793062792", category: "Fiksi", year: 2005, publisher: "Bentang Pustaka", location: "RAK F-01", stock: 5, status: "Tersedia", rating: 4.9, cover: "coral", synopsis: "Kisah sepuluh anak dari keluarga miskin di Belitung yang berjuang menuntut ilmu dan mempertahankan mimpi.", tag: "Terpopuler", coverImage: "https://static.mizanstore.com/d/img/book/cover/BT-567-cov1.jpg" },
+  { id: "2", title: "Filosofi Teras", author: "Henry Manampiring", isbn: "9786024125189", category: "Pendidikan", year: 2018, publisher: "Kompas", location: "RAK P-12", stock: 3, status: "Tersedia", rating: 4.8, cover: "navy", synopsis: "Panduan praktis menerapkan filsafat Stoik untuk menghadapi kecemasan dan membangun ketenangan.", tag: "Pilihan", coverImage: "https://cdn.gramedia.com/uploads/picture_meta/2023/11/27/kjf6cgigkomf6sy9o5qauu.jpg" },
+  { id: "3", title: "Bumi Manusia", author: "Pramoedya Ananta Toer", isbn: "9789799731232", category: "Sejarah", year: 1980, publisher: "Hasta Mitra", location: "RAK S-04", stock: 0, status: "Habis", rating: 4.9, cover: "gold", synopsis: "Novel sejarah tentang cinta, penjajahan, pendidikan, dan pergulatan manusia dalam masa kolonial.", tag: "Klasik", coverImage: "https://static.mizanstore.com/d/img/book/cover/bumi-manusia.jpg" },
   { id: "4", title: "Atomic Habits", author: "James Clear", isbn: "9780735211292", category: "Pendidikan", year: 2018, publisher: "Penguin Random House", location: "RAK P-18", stock: 4, status: "Tersedia", rating: 4.8, cover: "cream", synopsis: "Cara kecil yang konsisten dapat menghasilkan perubahan luar biasa melalui kebiasaan yang baik.", tag: "Baru" },
   { id: "5", title: "Sapiens", author: "Yuval Noah Harari", isbn: "9780062316097", category: "Sejarah", year: 2011, publisher: "Harper", location: "RAK S-09", stock: 2, status: "Tersedia", rating: 4.7, cover: "sage", synopsis: "Penjelajahan singkat sejarah manusia dari masa berburu hingga peradaban modern.", tag: "Populer" },
   { id: "6", title: "A Brief History of Time", author: "Stephen Hawking", isbn: "9780553380163", category: "Sains", year: 1988, publisher: "Bantam", location: "RAK I-03", stock: 1, status: "Tersedia", rating: 4.8, cover: "blue", synopsis: "Penjelasan mudah tentang waktu, ruang, lubang hitam, dan asal-usul alam semesta.", tag: "Sains" },
   { id: "7", title: "Clean Code", author: "Robert C. Martin", isbn: "9780132350884", category: "Teknologi", year: 2008, publisher: "Prentice Hall", location: "RAK T-07", stock: 0, status: "Habis", rating: 4.7, cover: "navy", synopsis: "Prinsip, pola, dan praktik untuk menulis kode yang mudah dibaca, dipelihara, dan diuji.", tag: "Teknologi" },
-  { id: "8", title: "Algoritma & Pemrograman", author: "Rinaldi Munir", isbn: "9789797631435", category: "Teknologi", year: 2016, publisher: "Informatika", location: "RAK T-11", stock: 6, status: "Tersedia", rating: 4.6, cover: "coral", synopsis: "Dasar algoritma, struktur data, dan pemrograman untuk pembelajaran teknik informatika.", tag: "Kuliah" },
-  { id: "9", title: "Pulang", author: "Leila S. Chudori", isbn: "9786020308823", category: "Fiksi", year: 2012, publisher: "Gramedia", location: "RAK F-15", stock: 3, status: "Tersedia", rating: 4.7, cover: "gold", synopsis: "Cerita keluarga, pengasingan, politik, dan perjalanan pulang seorang manusia yang kehilangan rumah.", tag: "Fiksi" },
-  { id: "10", title: "Psikologi Pendidikan", author: "Santrock", isbn: "9780073376408", category: "Pendidikan", year: 2011, publisher: "McGraw-Hill", location: "RAK P-21", stock: 2, status: "Tersedia", rating: 4.5, cover: "sage", synopsis: "Kajian psikologi yang membantu pendidik memahami perkembangan, motivasi, dan pembelajaran.", tag: "Pendidikan" },
+  { id: "8", title: "Algoritma & Pemrograman", author: "Rinaldi Munir", isbn: "9789797631435", category: "Teknologi", year: 2016, publisher: "Informatika", location: "RAK T-11", stock: 6, status: "Tersedia", rating: 4.6, cover: "coral", synopsis: "Dasar algoritma, struktur data, dan pemrograman untuk pembelajaran teknik informatika.", tag: "Kuliah", coverImage: "https://opac.perpusnas.go.id/uploaded_files/sampul_koleksi/original/Monograf/1160358.jpg" },
+  { id: "9", title: "Pulang", author: "Leila S. Chudori", isbn: "9786020308823", category: "Fiksi", year: 2012, publisher: "Gramedia", location: "RAK F-15", stock: 3, status: "Tersedia", rating: 4.7, cover: "gold", synopsis: "Cerita keluarga, pengasingan, politik, dan perjalanan pulang seorang manusia yang kehilangan rumah.", tag: "Fiksi", coverImage: "https://upload.wikimedia.org/wikipedia/commons/c/ca/Book_Cover_Pulang_by_Leila_S_Chudori.jpg" },
+  { id: "10", title: "Psikologi Pendidikan", author: "Santrock", isbn: "9780073376408", category: "Pendidikan", year: 2011, publisher: "McGraw-Hill", location: "RAK P-21", stock: 2, status: "Tersedia", rating: 4.5, cover: "sage", synopsis: "Kajian psikologi yang membantu pendidik memahami perkembangan, motivasi, dan pembelajaran.", tag: "Pendidikan", coverImage: "https://covers.openlibrary.org/b/id/8150845-L.jpg" },
   { id: "11", title: "Cosmos", author: "Carl Sagan", isbn: "9780345539434", category: "Sains", year: 1980, publisher: "Random House", location: "RAK I-08", stock: 4, status: "Tersedia", rating: 4.9, cover: "blue", synopsis: "Perjalanan menakjubkan menjelajahi alam semesta dan tempat manusia di dalamnya.", tag: "Sains" },
-  { id: "12", title: "Indonesia dalam Arus Sejarah", author: "Taufik Abdullah", isbn: "9789794618491", category: "Sejarah", year: 2012, publisher: "Ichtiar Baru", location: "RAK S-18", stock: 1, status: "Tersedia", rating: 4.6, cover: "cream", synopsis: "Rangkaian sejarah Indonesia melalui perkembangan politik, ekonomi, sosial, dan budaya.", tag: "Sejarah" },
+  { id: "12", title: "Indonesia dalam Arus Sejarah", author: "Taufik Abdullah", isbn: "9789794618491", category: "Sejarah", year: 2012, publisher: "Ichtiar Baru", location: "RAK S-18", stock: 1, status: "Tersedia", rating: 4.6, cover: "cream", synopsis: "Rangkaian sejarah Indonesia melalui perkembangan politik, ekonomi, sosial, dan budaya.", tag: "Sejarah", coverImage: "https://lms.dpk.kepriprov.go.id/resources/cover/2016-01-21_INDONESIA-DALAM-ARUS-SEJARAH-JILID-1-PRASEJARAH-DAUD-ARIS-TANUDIRJOETAL_022031.jpg" },
 ];
 
 function readTheme() {
@@ -72,8 +75,7 @@ function ScrollWordTitle({ text, breakAfter = -1, accentFrom = 999, tag = "h1", 
             scrollTrigger: {
               trigger: ref.current,
               start: "top 82%",
-              toggleActions: "play none none none",
-              once: true,
+              toggleActions: "play none none reverse",
             },
           },
         );
@@ -206,6 +208,64 @@ function PublicShell({ children }) {
 
 function HomePage() {
   const navigate = useNavigate();
+  const homeRef = useRef(null);
+
+  useEffect(() => {
+    const root = homeRef.current;
+    if (!root) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ctx = gsap.context(() => {
+      root.querySelectorAll(".home-scroll-section").forEach((section) => {
+        gsap.fromTo(
+          section,
+          { opacity: 0.12, y: 56, scale: 0.965 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: section,
+              start: "top 92%",
+              end: "top 38%",
+              scrub: 0.65,
+            },
+          },
+        );
+      });
+
+      const staggerGroups = [
+        ".category-grid .category-card",
+        ".home-book-grid .book-card",
+        ".stats-grid > div",
+      ];
+      staggerGroups.forEach((selector) => {
+        const items = root.querySelectorAll(selector);
+        if (!items.length) return;
+        gsap.fromTo(
+          items,
+          { opacity: 0, y: 34 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.55,
+            stagger: 0.07,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: items[0].parentElement,
+              start: "top 84%",
+              end: "bottom 15%",
+              toggleActions: "play reverse play reverse",
+            },
+          },
+        );
+      });
+    }, homeRef);
+
+    ScrollTrigger.refresh();
+    return () => ctx.revert();
+  }, []);
   const [search, setSearch] = useState("");
   const loansForStats = (() => {
     try {
@@ -226,8 +286,8 @@ function HomePage() {
   }
 
   return (
-    <>
-      <section className="hero reveal">
+    <div ref={homeRef} className="home-scroll-root">
+      <section className="hero is-visible">
         <div className="ppi-container hero-grid">
           <div className="hero-copy">
             <span className="eyebrow"><span /> PERPUSTAKAAN UNTUK SEMUA</span>
@@ -241,43 +301,49 @@ function HomePage() {
             <div className="hero-trust"><span><Users /> 3 anggota aktif</span><span><BookOpen /> {sampleBooks.length} buku koleksi</span></div>
           </div>
           <div className="hero-visual">
+            <div className="hero-glow" />
             <div className="hero-circle" />
-            <div className="hero-book hero-book-one"><span>ILMU<br />PENGETAHUAN</span></div>
-            <div className="hero-book hero-book-two"><span>MEMBACA<br />MEMBUKA<br />DUNIA</span></div>
+            <Link to="/katalog/1" className="hero-book hero-book-one" aria-label="Lihat buku Laskar Pelangi">
+              <BookCover book={sampleBooks[0]} eager className="hero-book-cover" />
+            </Link>
+            <Link to="/katalog/4" className="hero-book hero-book-two" aria-label="Lihat buku Atomic Habits">
+              <BookCover book={sampleBooks[3]} eager className="hero-book-cover" />
+            </Link>
             <div className="hero-card"><Clock3 /><span><strong>Buka hari ini</strong><small>08.00–20.00</small></span></div>
           </div>
         </div>
       </section>
-      <section className="ppi-section reveal">
+      <div className="home-scroll-section"><TunnelBookSlider books={sampleBooks} /></div>
+      <section className="ppi-section home-scroll-section">
         <div className="ppi-container">
           <div className="section-heading"><div><span className="kicker">JELAJAHI KOLEKSI</span><ScrollWordTitle text="Kategori populer" tag="h2" /></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat katalog <ArrowRight size={16} /></button></div>
           <div className="category-grid">{categories.slice(1).map((category, index) => <button onClick={() => scrollToCatalog(category)} className={`category-card category-${index}`} key={category}><span><BookOpen /></span><strong>{category}</strong><small>{sampleBooks.filter((book) => book.category === category).length} buku</small><ChevronRight /></button>)}</div>
         </div>
       </section>
-      <section className="ppi-section book-section reveal">
+      <section className="ppi-section book-section home-scroll-section">
         <div className="ppi-container">
           <div className="section-heading"><div><span className="kicker">BARU DI KOLEKSI</span><ScrollWordTitle text="Buku terbaru" tag="h2" /></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat semua <ArrowRight size={16} /></button></div>
           <div className="book-grid home-book-grid">{sampleBooks.slice(3, 7).map((book) => <BookCard key={book.id} book={book} />)}</div>
         </div>
       </section>
-      <section className="ppi-section soft-section reveal">
+      <section className="ppi-section soft-section home-scroll-section">
         <div className="ppi-container">
-          <div className="section-heading"><div><span className="kicker">PALING DIBACA</span><ScrollWordTitle text="Buku populer" tag="h2" /></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat semua <ArrowRight size={16} /></button></div>
-          <div className="book-grid home-book-grid">{sampleBooks.slice(0, 4).map((book) => <BookCard key={book.id} book={book} />)}</div>
+          <div className="section-heading"><div><span className="kicker">PALING DIBACA</span><ScrollWordTitle text="Buku favorit" tag="h2" /></div><button className="section-link" onClick={() => scrollToCatalog()}>Lihat semua <ArrowRight size={16} /></button></div>
+          <FanBookShowcase books={sampleBooks} />
         </div>
       </section>
-      <section className="ppi-section soft-section reveal">
+      <section className="ppi-section soft-section home-scroll-section">
         <div className="ppi-container stats-grid">
           <div><strong><CountUp target={sampleBooks.length}></CountUp></strong><span>Koleksi buku</span></div><div><strong><CountUp target={3}></CountUp></strong><span>Anggota aktif</span></div><div><strong><CountUp target={loansForStats.length}></CountUp></strong><span>Transaksi aktif</span></div><div><strong>08.00–20.00</strong><span>Jam layanan</span></div>
         </div>
       </section>
-      <section className="ppi-section reveal">
+      <section className="ppi-section home-scroll-section">
         <div className="ppi-container split-banner">
           <div><span className="kicker">BELAJAR TANPA BATAS</span><ScrollWordTitle text="Perpustakaan yang selalu siap menemani." tag="h2" /><p>Temukan buku terbaru, ajukan peminjaman, pantau jatuh tempo, dan kelola aktivitas membaca dalam satu tempat.</p><button className="primary-button" onClick={() => scrollToCatalog()}>Mulai jelajahi <ArrowRight size={16} /></button></div>
           <div className="banner-illustration"><CalendarDays /><span>Jadwal<br />membaca<br />hari ini</span></div>
         </div>
       </section>
-    </>
+    </div>
   );
 }
 
@@ -371,8 +437,10 @@ function BookCard({ book, showBorrow = false, onBorrow }) {
       transition={{ duration: .52, ease: [.22,.75,.25,1] }}
       whileHover={{ y: -7, boxShadow: "0 18px 42px rgba(20,55,84,.18)" }}
     >
-      <Link className={`book-cover cover-${book.cover}`} to={`/katalog/${book.id}`}>
-        <span className="cover-tag">{book.tag}</span><span className="cover-brand">PPI</span><strong>{book.title}</strong><small>{book.author}</small>
+      <Link className="book-cover-link" to={`/katalog/${book.id}`}>
+        <BookCover book={book} className="book-cover">
+          <span className="cover-tag">{book.tag}</span>
+        </BookCover>
       </Link>
       <div className="book-card-copy"><span>{book.category} · {book.year}</span><Link to={`/katalog/${book.id}`}>{book.title}</Link><small>{book.author}</small><div><b className={book.stock ? "in-stock" : "out-stock"}>{book.stock ? "Tersedia" : "Stok habis"}</b><span>★ {book.rating}</span></div>{showBorrow && <button className="catalog-borrow-button" disabled={!book.stock} onClick={onBorrow}>{book.stock ? "Pinjam" : "Stok habis"} <ArrowRight size={13} /></button>}</div>
     </motion.article>
@@ -389,7 +457,7 @@ function BookDetail({ id }) {
       <div className="ppi-container">
         <Link className="back-link" to="/katalog">← Kembali ke katalog</Link>
         <div className="detail-grid">
-          <div className={`detail-cover cover-${book.cover}`}><span>PPI</span><strong>{book.title}</strong><small>{book.author}</small></div>
+          <BookCover book={book} eager className="detail-cover" />
           <div className="detail-copy"><span className="kicker">{book.category} · {book.year}</span><h1>{book.title}</h1><p className="detail-author">oleh {book.author}</p><div className="detail-rating">★ {book.rating} <span>· {book.stock ? `${book.stock} kopi tersedia` : "Stok habis"}</span></div><p className="detail-synopsis">{book.synopsis}</p><div className="detail-meta"><div><span>Penulis</span><strong>{book.author}</strong></div><div><span>Penerbit</span><strong>{book.publisher}</strong></div><div><span>Tahun</span><strong>{book.year}</strong></div><div><span>ISBN</span><strong>{book.isbn}</strong></div><div><span>Lokasi rak</span><strong>{book.location}</strong></div><div><span>Stok</span><strong>{book.stock} buku</strong></div></div><button className="primary-button detail-borrow" disabled={!book.stock} onClick={() => {
             const session = readSession();
             localStorage.setItem("ppi-pending-book", book.id);
