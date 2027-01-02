@@ -881,6 +881,16 @@ function AdminPage() {
   }
 
   const menu = [["dashboard", "Dashboard"], ["buku", "Buku"], ["kategori", "Kategori"], ["anggota", "Anggota"], ["peminjaman", "Peminjaman"], ["pengembalian", "Pengembalian"], ["denda", "Denda"], ["laporan", "Laporan"]];
+  const pageDescriptions = {
+    dashboard: "Pantau kondisi koleksi, anggota, dan transaksi terbaru.",
+    buku: "Tambah dan perbarui informasi koleksi serta stok buku.",
+    kategori: "Atur kategori agar koleksi mudah ditemukan.",
+    anggota: "Kelola data anggota dan status keanggotaannya.",
+    peminjaman: "Tinjau dan proses pengajuan peminjaman anggota.",
+    pengembalian: "Catat buku yang dikembalikan dan pantau tenggat.",
+    denda: "Periksa keterlambatan dan rincian denda yang berjalan.",
+    laporan: "Tinjau transaksi berdasarkan periode dan ekspor laporan.",
+  };
   const pending = loans.filter((loan) => loan.status === "Menunggu persetujuan");
   const borrowed = loans.filter((loan) => loan.status === "Dipinjam");
   const overdue = borrowed.filter((loan) => loan.dueAt && loan.dueAt < today);
@@ -904,7 +914,7 @@ function AdminPage() {
     <section className="admin-page">
       <aside className="admin-sidebar"><Link className="app-logo" to="/"><span className="logo-mark"><Library /></span><span className="logo-copy"><strong>Perpustakaan</strong><small>Admin</small></span></Link><nav>{menu.map(([key, label]) => <button className={currentPage === key ? "active" : ""} key={key} onClick={() => navigate(`/admin/${key}`)}>{label}</button>)}</nav><button className="admin-logout" onClick={() => setAdminLogoutConfirm(true)}>Keluar</button></aside>
       <div className="admin-content">
-        <div className="admin-top"><div><span className="kicker">PANEL ADMIN</span><h1>{menu.find(([key]) => key === currentPage)?.[1]}</h1></div><span className="admin-avatar">{session?.name?.slice(0, 1) || "A"}</span></div>
+        <div className="admin-top"><div><span className="kicker">PANEL ADMIN</span><h1>{menu.find(([key]) => key === currentPage)?.[1]}</h1><p className="admin-page-description">{pageDescriptions[currentPage]}</p></div><span className="admin-avatar">{session?.name?.slice(0, 1) || "A"}</span></div>
         {currentPage === "dashboard" && <>
           <section className="admin-welcome-card">
             <div><span>Ringkasan hari ini</span><strong>Kelola perpustakaan dengan lebih mudah</strong><p>Pantau koleksi, pengajuan, dan aktivitas peminjaman secara real-time.</p></div>
@@ -973,6 +983,8 @@ function MemberPage() {
   const [paymentAttempts, setPaymentAttempts] = useState(0);
   const [profilePhoto, setProfilePhoto] = useState(() => localStorage.getItem("ppi-profile-photo") || "");
   const [profileMenu, setProfileMenu] = useState(false);
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const [catalogCategory, setCatalogCategory] = useState("Semua");
   const [logoutConfirm, setLogoutConfirm] = useState(false);
   const [finePayment, setFinePayment] = useState(() => {
     try {
@@ -1111,12 +1123,16 @@ function MemberPage() {
   }
 
   const memberNav = [
-    ["dashboard", "Dashboard"], ["peminjaman", "Peminjaman"], ["riwayat", "Riwayat"], ["favorit", "Favorit"], ["profil", "Profil"],
+    ["dashboard", "Dashboard"], ["katalog", "Katalog"], ["peminjaman", "Peminjaman"], ["riwayat", "Riwayat"], ["favorit", "Favorit"], ["profil", "Profil"],
   ];
-  const currentPage = page === "dashboard" || page === "peminjaman" || page === "riwayat" || page === "favorit" || page === "profil" ? page : "dashboard";
+  const currentPage = memberNav.some(([key]) => key === page) ? page : "dashboard";
+  const memberCatalog = sampleBooks.filter((book) => {
+    const matchesQuery = `${book.title} ${book.author} ${book.category}`.toLowerCase().includes(catalogQuery.trim().toLowerCase());
+    return matchesQuery && (catalogCategory === "Semua" || book.category === catalogCategory);
+  });
 
   function openHomeCatalog() {
-    navigate("/katalog");
+    navigate("/anggota/katalog");
   }
 
   return (
@@ -1134,6 +1150,28 @@ function MemberPage() {
           <div className="member-panel"><div className="panel-heading"><strong>Peminjaman aktif</strong><button onClick={openHomeCatalog}>Cari buku</button></div>{activeLoans.filter((loan) => loan.status === "Dipinjam").map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); const due = new Date(`${loan.dueAt}T00:00:00`); const daysRemaining = Math.ceil((due - today) / 86400000); const overdue = daysRemaining < 0; const labelClass = overdue ? "due-red" : daysRemaining <= 2 ? "due-yellow" : "due-green"; const labelText = overdue ? `Terlambat ${Math.abs(daysRemaining)} hari` : daysRemaining === 0 ? "Jatuh tempo hari ini" : `Sisa ${daysRemaining} hari`; return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>Jatuh tempo: {due.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</span><b className={`due-label ${labelClass}`}>{labelText}</b></div><button disabled={loan.extended || overdue} onClick={() => extendLoan(loan)}>{loan.extended ? "Sudah diperpanjang" : overdue ? "Tidak bisa diperpanjang" : "Perpanjang 7 hari"}</button></div>; })}</div>
           <div className="member-notice"><strong>Notifikasi</strong><span>{fine ? `Denda Rp${fine.toLocaleString("id-ID")} karena keterlambatan.` : "Tidak ada denda saat ini."}</span><span>Pengajuan peminjaman diproses maksimal 1×24 jam.</span>{fine > 0 && <button className="primary-button" onClick={() => setPayFine(true)}>Bayar Denda via QRIS</button>}</div>
         </>}
+        {currentPage === "katalog" && <section className="member-catalog">
+          <div className="member-catalog-intro"><div><span className="section-kicker">TEMUKAN BACAAN BERIKUTNYA</span><h2>Katalog buku</h2><p>Pilih buku dan ajukan peminjaman langsung dari area anggota.</p></div><span className="member-catalog-count">{memberCatalog.length} buku</span></div>
+          <div className="member-catalog-tools">
+            <label className="member-catalog-search"><Search size={17} /><input value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder="Cari judul, penulis, atau kategori" aria-label="Cari katalog buku" /></label>
+            <select value={catalogCategory} onChange={(event) => setCatalogCategory(event.target.value)} aria-label="Filter kategori">
+              <option>Semua</option>
+              {[...new Set(sampleBooks.map((book) => book.category))].map((category) => <option key={category}>{category}</option>)}
+            </select>
+          </div>
+          {memberCatalog.length ? <div className="member-catalog-grid">
+            {memberCatalog.map((book) => {
+              const alreadyRequested = loans.some((loan) => loan.bookId === book.id && loan.status !== "Dikembalikan");
+              return <article className="member-catalog-card" key={book.id}>
+                <div className={`member-catalog-cover cover-${book.cover}`}><span>{book.title}</span></div>
+                <div className="member-catalog-details"><span className="member-catalog-category">{book.category} · {book.year}</span><strong>{book.title}</strong><span className="member-catalog-author">{book.author}</span><p>{book.synopsis}</p></div>
+                <button className="primary-button" disabled={!book.stock || alreadyRequested} onClick={() => setConfirmBook(book)}>
+                  {!book.stock ? "Stok habis" : alreadyRequested ? "Sudah diajukan" : "Ajukan peminjaman"}
+                </button>
+              </article>;
+            })}
+          </div> : <div className="member-catalog-empty"><BookOpen size={24} /><strong>Buku tidak ditemukan</strong><span>Coba ubah kata kunci atau kategori pencarian.</span></div>}
+        </section>}
         {currentPage === "peminjaman" && <div className="member-panel"><div className="panel-heading"><strong>Pengajuan & peminjaman</strong><button onClick={openHomeCatalog}>Ajukan buku baru</button></div>{activeLoans.map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>{loan.status}</span></div><button onClick={() => setDetailLoan(loan)}>Lihat Detail</button><b>{loan.status === "Menunggu persetujuan" ? "Menunggu admin" : "Dipinjam"}</b></div>; })}</div>}
         {currentPage === "riwayat" && <div className="member-panel"><div className="panel-heading"><strong>Riwayat peminjaman</strong></div>{loans.filter((loan) => loan.status === "Dikembalikan").map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>Dikembalikan: {new Date(`${loan.returnedAt}T00:00:00`).toLocaleDateString("id-ID")}</span></div><b>Selesai</b></div>; })}</div>}
         {currentPage === "favorit" && <div className="favorite-grid">{favorites.map((id) => sampleBooks.find((book) => book.id === id)).filter(Boolean).map((book) => <div className="favorite-card" key={book.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>{book.author}</span><button onClick={() => setFavorites(favorites.filter((item) => item !== book.id))}>Hapus favorit</button></div></div>)}</div>}
