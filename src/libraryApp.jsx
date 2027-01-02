@@ -11,6 +11,7 @@ import {
   EyeOff,
   Heart,
   Globe,
+  Home,
   Library,
   Mail,
   Menu,
@@ -645,7 +646,24 @@ function LoginPage() {
 
   return (
     <section className="auth-page">
-      <div className="auth-art"><Link className="app-logo auth-logo" to="/"><span className="logo-mark"><Library /></span><span className="logo-copy"><strong>Perpustakaan</strong><small>Pendidikan Indonesia</small></span></Link><div><span className="kicker">BELAJAR TANPA BATAS</span><h1>Setiap buku membuka<br />jalan baru.</h1><p>Masuk sebagai anggota untuk meminjam dan mengelola aktivitas membaca, atau sebagai admin untuk mengelola perpustakaan.</p></div><span className="auth-quote">“Bacalah. Karena satu halaman dapat mengubah arah perjalanan.”</span></div>
+      <div className="auth-art">
+        <Link className="app-logo auth-logo" to="/"><span className="logo-mark"><Library /></span><span className="logo-copy"><strong>Perpustakaan</strong><small>Pendidikan Indonesia</small></span></Link>
+        <div className="auth-art-copy">
+          <span className="kicker">BELAJAR TANPA BATAS</span>
+          <h1>Setiap buku membuka <span>jalan baru.</span></h1>
+          <p>Temukan koleksi, kelola peminjaman, dan pantau aktivitas membaca dari satu tempat.</p>
+          <div className="auth-benefits">
+            <span><BookOpen size={16} /> Koleksi buku lengkap</span>
+            <span><Clock3 size={16} /> Peminjaman mudah</span>
+            <span><Users size={16} /> Untuk anggota & admin</span>
+          </div>
+        </div>
+        <div className="auth-floating-card" aria-hidden="true">
+          <span className="auth-floating-icon"><Library size={22} /></span>
+          <div><strong>Ruang membaca digital</strong><small>Akses informasi lebih mudah</small></div>
+        </div>
+        <span className="auth-quote">“Bacalah. Karena satu halaman dapat mengubah arah perjalanan.”</span>
+      </div>
       <div className="auth-panel">
         <div className="auth-card">
           <span className="kicker">{mode === "register" ? "DAFTAR ANGGOTA" : mode === "forgot" ? "PEMULIHAN AKUN" : "LOGIN ANGGOTA / ADMIN"}</span>
@@ -663,7 +681,8 @@ function LoginPage() {
           {mode === "login" && <><button className="forgot-link" onClick={() => changeMode("forgot")}>Lupa kata sandi?</button><div className="auth-switch">Belum punya akun? <button onClick={() => changeMode("register")}>Daftar anggota</button></div></>}
           {mode === "register" && <div className="auth-switch">Sudah punya akun? <button onClick={() => changeMode("login")}>Masuk</button></div>}
           {mode === "forgot" && <div className="auth-switch"><button onClick={() => changeMode("login")}>← Kembali ke masuk</button></div>}
-          {mode === "login" && <div className="demo-accounts"><div className="demo-accounts-head"><strong>Akun uji / admin</strong><button type="button" className="demo-fill-btn" onClick={() => { setEmail("anggota@ppi.local"); setPassword("anggota123"); resetMessages(); }}>Isi akun anggota</button></div><span>Anggota: <b>anggota@ppi.local</b> / <b>anggota123</b></span><span>Admin: gunakan email & kata sandi dari file .env</span></div>}<Link className="auth-back-home" to="/">← Kembali ke beranda</Link>
+          <Link className="auth-back-home" to="/"><Home size={15} /> Kembali ke beranda</Link>
+          {mode === "login" && <div className="demo-accounts"><div className="demo-accounts-head"><strong>Akun uji / admin</strong><button type="button" className="demo-fill-btn" onClick={() => { setEmail("anggota@ppi.local"); setPassword("anggota123"); resetMessages(); }}>Isi akun anggota</button></div><span>Anggota: <b>anggota@ppi.local</b> / <b>anggota123</b></span><span>Admin: gunakan email & kata sandi dari file .env</span></div>}
         </div>
       </div>
     </section>
@@ -887,7 +906,16 @@ function AdminPage() {
       <div className="admin-content">
         <div className="admin-top"><div><span className="kicker">PANEL ADMIN</span><h1>{menu.find(([key]) => key === currentPage)?.[1]}</h1></div><span className="admin-avatar">{session?.name?.slice(0, 1) || "A"}</span></div>
         {currentPage === "dashboard" && <>
-          <div className="admin-stat-grid"><div><strong>{books.length}</strong><span>Total buku</span></div><div><strong>{members.length}</strong><span>Anggota</span></div><div><strong>{borrowed.length}</strong><span>Dipinjam</span></div><div><strong>{pending.length}</strong><span>Menunggu persetujuan</span></div></div>
+          <section className="admin-welcome-card">
+            <div><span>Ringkasan hari ini</span><strong>Kelola perpustakaan dengan lebih mudah</strong><p>Pantau koleksi, pengajuan, dan aktivitas peminjaman secara real-time.</p></div>
+            <div className="admin-welcome-icon"><Library size={30} /></div>
+          </section>
+          <div className="admin-stat-grid">
+            <div><span className="admin-stat-icon"><BookOpen size={17} /></span><strong>{books.length}</strong><span>Total buku</span></div>
+            <div><span className="admin-stat-icon"><Users size={17} /></span><strong>{members.length}</strong><span>Anggota</span></div>
+            <div><span className="admin-stat-icon"><CalendarDays size={17} /></span><strong>{borrowed.length}</strong><span>Dipinjam</span></div>
+            <div><span className="admin-stat-icon"><Clock3 size={17} /></span><strong>{pending.length}</strong><span>Menunggu persetujuan</span></div>
+          </div>
           <div className="admin-chart-panel"><div className="panel-heading"><strong>Peminjaman per bulan</strong><span>2026</span></div><div className="bar-chart">{chart.map((value, index) => <div key={index}><i style={{ height: `${value ? Math.max(16, (value / chartMax) * 150) : 4}px` }} /><span>{["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Ags","Sep","Okt","Nov","Des"][index]}</span></div>)}</div></div>
           <div className="admin-table-panel"><div className="panel-heading"><strong>Pengajuan terbaru</strong><button onClick={() => navigate("/admin/peminjaman")}>Lihat semua</button></div>{pending.slice(0, 5).map((loan) => <div className="admin-row" key={loan.id}><strong>{sampleBooks.find((book) => book.id === loan.bookId)?.title || loan.bookId}</strong><span>Menunggu persetujuan</span><button onClick={() => approveLoan(loan)}>Setujui</button></div>)}</div>
         </>}
@@ -1098,7 +1126,11 @@ function MemberPage() {
         <div className="member-top"><div><span className="kicker">AREA ANGGOTA</span><h1>{currentPage === "dashboard" ? `Halo, ${session?.name || "Anggota"}!` : memberNav.find(([key]) => key === currentPage)?.[1]}</h1>{currentPage === "dashboard" && <p className="member-intro">Cari buku, ajukan peminjaman, dan pantau jatuh tempo dari dashboard ini.</p>}</div><div className="profile-menu-wrap"><button className="member-avatar profile-avatar" onClick={() => setProfileMenu(!profileMenu)}>{profilePhoto ? <img src={profilePhoto} alt="Foto profil" /> : (session?.name || "A").slice(0, 1)}</button>{profileMenu && <div className="profile-menu"><button onClick={() => { setProfileMenu(false); navigate("/anggota/profil"); }}>Edit Profil</button><button onClick={() => { setProfileMenu(false); setLogoutConfirm(true); }}>Keluar</button></div>}</div></div>
         {currentPage === "dashboard" && <div className="member-quick-actions"><button className="primary-button" onClick={openHomeCatalog}>Pinjam buku <ArrowRight size={16} /></button><button className="secondary-button" onClick={() => navigate("/anggota/peminjaman")}>Lihat peminjaman</button></div>}
         {currentPage === "dashboard" && <>
-          <div className="member-stats"><div><strong>{activeLoans.filter((loan) => loan.status === "Dipinjam").length}</strong><span>Buku dipinjam</span></div><div><strong>{activeLoans.filter((loan) => loan.status === "Menunggu persetujuan").length}</strong><span>Menunggu persetujuan</span></div><div><strong>Rp{fine.toLocaleString("id-ID")}</strong><span>Denda saat ini</span></div></div>
+          <div className="member-stats">
+            <div><span className="member-stat-icon"><BookOpen size={18} /></span><div><strong>{activeLoans.filter((loan) => loan.status === "Dipinjam").length}</strong><span>Buku dipinjam</span></div></div>
+            <div><span className="member-stat-icon"><Clock3 size={18} /></span><div><strong>{activeLoans.filter((loan) => loan.status === "Menunggu persetujuan").length}</strong><span>Menunggu persetujuan</span></div></div>
+            <div><span className="member-stat-icon"><CalendarDays size={18} /></span><div><strong>Rp{fine.toLocaleString("id-ID")}</strong><span>Denda saat ini</span></div></div>
+          </div>
           <div className="member-panel"><div className="panel-heading"><strong>Peminjaman aktif</strong><button onClick={openHomeCatalog}>Cari buku</button></div>{activeLoans.filter((loan) => loan.status === "Dipinjam").map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); const due = new Date(`${loan.dueAt}T00:00:00`); const daysRemaining = Math.ceil((due - today) / 86400000); const overdue = daysRemaining < 0; const labelClass = overdue ? "due-red" : daysRemaining <= 2 ? "due-yellow" : "due-green"; const labelText = overdue ? `Terlambat ${Math.abs(daysRemaining)} hari` : daysRemaining === 0 ? "Jatuh tempo hari ini" : `Sisa ${daysRemaining} hari`; return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>Jatuh tempo: {due.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</span><b className={`due-label ${labelClass}`}>{labelText}</b></div><button disabled={loan.extended || overdue} onClick={() => extendLoan(loan)}>{loan.extended ? "Sudah diperpanjang" : overdue ? "Tidak bisa diperpanjang" : "Perpanjang 7 hari"}</button></div>; })}</div>
           <div className="member-notice"><strong>Notifikasi</strong><span>{fine ? `Denda Rp${fine.toLocaleString("id-ID")} karena keterlambatan.` : "Tidak ada denda saat ini."}</span><span>Pengajuan peminjaman diproses maksimal 1×24 jam.</span>{fine > 0 && <button className="primary-button" onClick={() => setPayFine(true)}>Bayar Denda via QRIS</button>}</div>
         </>}
