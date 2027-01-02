@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -431,7 +432,7 @@ function CatalogPage() {
   );
 }
 
-function BookCard({ book, showBorrow = false, onBorrow }) {
+function BookCard({ book, showBorrow = false, onBorrow, borrowDisabled = false, borrowLabel }) {
   return (
     <motion.article
       className="book-card"
@@ -446,7 +447,7 @@ function BookCard({ book, showBorrow = false, onBorrow }) {
           <span className="cover-tag">{book.tag}</span>
         </BookCover>
       </Link>
-      <div className="book-card-copy"><span>{book.category} · {book.year}</span><Link to={`/katalog/${book.id}`}>{book.title}</Link><small>{book.author}</small><div><b className={book.stock ? "in-stock" : "out-stock"}>{book.stock ? "Tersedia" : "Stok habis"}</b><span>★ {book.rating}</span></div>{showBorrow && <button className="catalog-borrow-button" disabled={!book.stock} onClick={onBorrow}>{book.stock ? "Pinjam" : "Stok habis"} <ArrowRight size={13} /></button>}</div>
+      <div className="book-card-copy"><span>{book.category} · {book.year}</span><Link to={`/katalog/${book.id}`}>{book.title}</Link><small>{book.author}</small><div><b className={book.stock ? "in-stock" : "out-stock"}>{book.stock ? "Tersedia" : "Stok habis"}</b><span>★ {book.rating}</span></div>{showBorrow && <button className="catalog-borrow-button" disabled={!book.stock || borrowDisabled} onClick={onBorrow}>{borrowLabel || (book.stock ? "Pinjam" : "Stok habis")} <ArrowRight size={13} /></button>}</div>
     </motion.article>
   );
 }
@@ -985,6 +986,9 @@ function MemberPage() {
   const [profileMenu, setProfileMenu] = useState(false);
   const [catalogQuery, setCatalogQuery] = useState("");
   const [catalogCategory, setCatalogCategory] = useState("Semua");
+  const [catalogYear, setCatalogYear] = useState("Semua");
+  const [catalogAvailability, setCatalogAvailability] = useState("Semua");
+  const [catalogSort, setCatalogSort] = useState("terbaru");
   const [logoutConfirm, setLogoutConfirm] = useState(false);
   const [finePayment, setFinePayment] = useState(() => {
     try {
@@ -1007,6 +1011,13 @@ function MemberPage() {
   useEffect(() => {
     if (!session || session.role !== "member") navigate("/login", { replace: true });
   }, [navigate, session]);
+
+  useEffect(() => {
+    if (!confirmBook && !logoutConfirm) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [confirmBook, logoutConfirm]);
 
   useEffect(() => {
     localStorage.setItem("ppi-loans", JSON.stringify(loans));
@@ -1126,10 +1137,16 @@ function MemberPage() {
     ["dashboard", "Dashboard"], ["katalog", "Katalog"], ["peminjaman", "Peminjaman"], ["riwayat", "Riwayat"], ["favorit", "Favorit"], ["profil", "Profil"],
   ];
   const currentPage = memberNav.some(([key]) => key === page) ? page : "dashboard";
-  const memberCatalog = sampleBooks.filter((book) => {
-    const matchesQuery = `${book.title} ${book.author} ${book.category}`.toLowerCase().includes(catalogQuery.trim().toLowerCase());
-    return matchesQuery && (catalogCategory === "Semua" || book.category === catalogCategory);
+  let memberCatalog = sampleBooks.filter((book) => {
+    const matchesQuery = `${book.title} ${book.author} ${book.isbn}`.toLowerCase().includes(catalogQuery.trim().toLowerCase());
+    const matchesCategory = catalogCategory === "Semua" || book.category === catalogCategory;
+    const matchesYear = catalogYear === "Semua" || String(book.year) === catalogYear;
+    const matchesAvailability = catalogAvailability === "Semua" || (catalogAvailability === "Tersedia" ? book.stock > 0 : book.stock === 0);
+    return matchesQuery && matchesCategory && matchesYear && matchesAvailability;
   });
+  if (catalogSort === "judul") memberCatalog = [...memberCatalog].sort((a, b) => a.title.localeCompare(b.title));
+  if (catalogSort === "populer") memberCatalog = [...memberCatalog].sort((a, b) => b.rating - a.rating);
+  if (catalogSort === "terbaru") memberCatalog = [...memberCatalog].sort((a, b) => b.year - a.year);
 
   function openHomeCatalog() {
     navigate("/anggota/katalog");
@@ -1151,36 +1168,45 @@ function MemberPage() {
           <div className="member-notice"><strong>Notifikasi</strong><span>{fine ? `Denda Rp${fine.toLocaleString("id-ID")} karena keterlambatan.` : "Tidak ada denda saat ini."}</span><span>Pengajuan peminjaman diproses maksimal 1×24 jam.</span>{fine > 0 && <button className="primary-button" onClick={() => setPayFine(true)}>Bayar Denda via QRIS</button>}</div>
         </>}
         {currentPage === "katalog" && <section className="member-catalog">
-          <div className="member-catalog-intro"><div><span className="section-kicker">TEMUKAN BACAAN BERIKUTNYA</span><h2>Katalog buku</h2><p>Pilih buku dan ajukan peminjaman langsung dari area anggota.</p></div><span className="member-catalog-count">{memberCatalog.length} buku</span></div>
-          <div className="member-catalog-tools">
-            <label className="member-catalog-search"><Search size={17} /><input value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder="Cari judul, penulis, atau kategori" aria-label="Cari katalog buku" /></label>
-            <select value={catalogCategory} onChange={(event) => setCatalogCategory(event.target.value)} aria-label="Filter kategori">
-              <option>Semua</option>
-              {[...new Set(sampleBooks.map((book) => book.category))].map((category) => <option key={category}>{category}</option>)}
-            </select>
+          <div className="member-catalog-heading"><span className="section-kicker">TEMUKAN BACAAN BERIKUTNYA</span><h2>Katalog buku</h2><p>Pilih buku dan ajukan peminjaman langsung dari area anggota.</p></div>
+          <div className="member-catalog-layout">
+            <aside className="filter-panel member-catalog-filter">
+              <div className="filter-title"><strong>Filter buku</strong><button type="button" onClick={() => { setCatalogQuery(""); setCatalogCategory("Semua"); setCatalogYear("Semua"); setCatalogAvailability("Semua"); setCatalogSort("terbaru"); }}>Reset</button></div>
+              <label>Cari buku<input className="member-filter-search" value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder="Judul, penulis, ISBN" aria-label="Cari katalog buku" /></label>
+              <label>Kategori<select value={catalogCategory} onChange={(event) => setCatalogCategory(event.target.value)}><option>Semua</option>{[...new Set(sampleBooks.map((book) => book.category))].map((category) => <option key={category}>{category}</option>)}</select></label>
+              <label>Tahun<select value={catalogYear} onChange={(event) => setCatalogYear(event.target.value)}><option>Semua</option>{[...new Set(sampleBooks.map((book) => book.year))].sort((a, b) => b - a).map((year) => <option key={year}>{year}</option>)}</select></label>
+              <label>Ketersediaan<select value={catalogAvailability} onChange={(event) => setCatalogAvailability(event.target.value)}><option>Semua</option><option>Tersedia</option><option>Habis</option></select></label>
+            </aside>
+            <div className="member-catalog-results">
+              <div className="result-toolbar"><span>{memberCatalog.length} buku ditemukan</span><label>Urutkan<select value={catalogSort} onChange={(event) => setCatalogSort(event.target.value)}><option value="terbaru">Terbaru</option><option value="populer">Terpopuler</option><option value="judul">Judul A–Z</option></select></label></div>
+              {memberCatalog.length ? <div className="book-grid catalog-book-grid">{memberCatalog.map((book) => {
+                const alreadyRequested = loans.some((loan) => loan.bookId === book.id && loan.status !== "Dikembalikan");
+                return <BookCard key={book.id} book={book} showBorrow borrowDisabled={alreadyRequested} borrowLabel={alreadyRequested ? "Sudah diajukan" : undefined} onBorrow={() => setConfirmBook(book)} />;
+              })}</div> : <div className="empty-state"><Search /><h2>Buku tidak ditemukan</h2><p>Coba ubah kata kunci atau filter pencarian.</p></div>}
+            </div>
           </div>
-          {memberCatalog.length ? <div className="member-catalog-grid">
-            {memberCatalog.map((book) => {
-              const alreadyRequested = loans.some((loan) => loan.bookId === book.id && loan.status !== "Dikembalikan");
-              return <article className="member-catalog-card" key={book.id}>
-                <div className={`member-catalog-cover cover-${book.cover}`}><span>{book.title}</span></div>
-                <div className="member-catalog-details"><span className="member-catalog-category">{book.category} · {book.year}</span><strong>{book.title}</strong><span className="member-catalog-author">{book.author}</span><p>{book.synopsis}</p></div>
-                <button className="primary-button" disabled={!book.stock || alreadyRequested} onClick={() => setConfirmBook(book)}>
-                  {!book.stock ? "Stok habis" : alreadyRequested ? "Sudah diajukan" : "Ajukan peminjaman"}
-                </button>
-              </article>;
-            })}
-          </div> : <div className="member-catalog-empty"><BookOpen size={24} /><strong>Buku tidak ditemukan</strong><span>Coba ubah kata kunci atau kategori pencarian.</span></div>}
         </section>}
         {currentPage === "peminjaman" && <div className="member-panel"><div className="panel-heading"><strong>Pengajuan & peminjaman</strong><button onClick={openHomeCatalog}>Ajukan buku baru</button></div>{activeLoans.map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>{loan.status}</span></div><button onClick={() => setDetailLoan(loan)}>Lihat Detail</button><b>{loan.status === "Menunggu persetujuan" ? "Menunggu admin" : "Dipinjam"}</b></div>; })}</div>}
         {currentPage === "riwayat" && <div className="member-panel"><div className="panel-heading"><strong>Riwayat peminjaman</strong></div>{loans.filter((loan) => loan.status === "Dikembalikan").map((loan) => { const book = sampleBooks.find((item) => item.id === loan.bookId); return <div className="member-loan" key={loan.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>Dikembalikan: {new Date(`${loan.returnedAt}T00:00:00`).toLocaleDateString("id-ID")}</span></div><b>Selesai</b></div>; })}</div>}
         {currentPage === "favorit" && <div className="favorite-grid">{favorites.map((id) => sampleBooks.find((book) => book.id === id)).filter(Boolean).map((book) => <div className="favorite-card" key={book.id}><div className={`mini-cover cover-${book.cover}`}>{book.title}</div><div><strong>{book.title}</strong><span>{book.author}</span><button onClick={() => setFavorites(favorites.filter((item) => item !== book.id))}>Hapus favorit</button></div></div>)}</div>}
-        {currentPage === "profil" && <form className="profile-form" onSubmit={saveProfile}><div className="photo-editor"><div className="photo-preview">{profilePhoto ? <img src={profilePhoto} alt="Foto profil" /> : (session?.name || "A").slice(0, 1)}</div><label>Unggah/ganti foto JPG/PNG maks. 2 MB<input type="file" accept=".jpg,.jpeg,.png" onChange={handlePhoto} /></label>{profilePhoto && <button type="button" className="danger-button" onClick={removePhoto}>Hapus foto</button>}</div><label>Nama lengkap<input value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} /></label><label>Email<input value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} /></label><label>NIM / NIS<input value={profile.nim} onChange={(event) => setProfile({ ...profile, nim: event.target.value })} /></label><button className="primary-button" type="submit">Simpan profil</button></form>}
+        {currentPage === "profil" && <form className="profile-form" onSubmit={saveProfile}>
+          <div className="profile-form-heading"><span className="section-kicker">AKUN ANGGOTA</span><h2>Informasi profil</h2><p>Perbarui informasi dan foto yang ditampilkan pada akun Anda.</p></div>
+          <div className="photo-editor">
+            <div className="photo-preview-wrap"><div className="photo-preview">{profilePhoto ? <img src={profilePhoto} alt="Foto profil" /> : (session?.name || "A").slice(0, 1)}</div><span className="photo-preview-badge"><Camera size={14} /></span></div>
+            <div className="photo-editor-copy"><strong>Foto profil</strong><span>JPG atau PNG, maksimal 2 MB. Foto akan dipotong menjadi lingkaran.</span><div className="photo-editor-actions"><label className="photo-upload-button"><Camera size={15} /> Pilih foto<input type="file" accept=".jpg,.jpeg,.png" onChange={handlePhoto} /></label>{profilePhoto && <button type="button" className="photo-remove-button" onClick={removePhoto}>Hapus foto</button>}</div></div>
+          </div>
+          <div className="profile-fields">
+            <label>Nama lengkap<input value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} /></label>
+            <label>Email<input type="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} /></label>
+            <label>NIM / NIS<input value={profile.nim} onChange={(event) => setProfile({ ...profile, nim: event.target.value })} /></label>
+          </div>
+          <button className="primary-button profile-save-button" type="submit">Simpan profil</button>
+        </form>}
       </div>
-      {confirmBook && <div className="modal-backdrop"><div className="confirm-modal"><button className="modal-close" onClick={() => { setConfirmBook(null); navigate("/anggota/dashboard", { replace: true }); }}>×</button><span className="kicker">AJUKAN PEMINJAMAN</span><h2>Pinjam “{confirmBook.title}”?</h2><p>Masa pinjam 7 hari. Maksimal 3 buku aktif. Pengajuan perlu disetujui admin.</p><div className="confirm-actions"><button className="secondary-button" onClick={() => { setConfirmBook(null); navigate("/anggota/dashboard", { replace: true }); }}>Batal</button><button className="primary-button" onClick={() => applyLoan(confirmBook)}>Ajukan peminjaman</button></div></div></div>}
+      {confirmBook && createPortal(<div className="modal-backdrop"><div className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="borrow-confirm-title"><button className="modal-close" onClick={() => setConfirmBook(null)} aria-label="Tutup konfirmasi">×</button><span className="kicker">AJUKAN PEMINJAMAN</span><h2 id="borrow-confirm-title">Pinjam “{confirmBook.title}”?</h2><p>Masa pinjam 7 hari. Maksimal 3 buku aktif. Pengajuan perlu disetujui admin.</p><div className="confirm-actions"><button className="secondary-button" onClick={() => setConfirmBook(null)}>Batal</button><button className="primary-button" onClick={() => applyLoan(confirmBook)}>Ajukan peminjaman</button></div></div></div>, document.body)}
       {detailLoan && <div className="modal-backdrop"><div className="detail-modal"><button className="modal-close" onClick={() => setDetailLoan(null)}>×</button><span className="kicker">DETAIL PEMINJAMAN</span><h2>{sampleBooks.find((book) => book.id === detailLoan.bookId)?.title}</h2><div className="detail-grid-info"><div><span>Tanggal pinjam</span><strong>{detailLoan.borrowedAt || "-"}</strong></div><div><span>Deadline pengembalian</span><strong>{detailLoan.dueAt || "-"}</strong></div><div><span>Sisa/keterlambatan</span><strong>{detailLoan.dueAt ? (Math.ceil((new Date(`${detailLoan.dueAt}T00:00:00`) - today) / 86400000) < 0 ? `Terlambat ${Math.abs(Math.ceil((new Date(`${detailLoan.dueAt}T00:00:00`) - today) / 86400000))} hari` : `Sisa ${Math.ceil((new Date(`${detailLoan.dueAt}T00:00:00`) - today) / 86400000)} hari`) : "-"}</strong></div><div><span>Status</span><strong>{detailLoan.status}</strong></div><div><span>Denda</span><strong>Rp{detailLoan.dueAt ? Math.max(0, Math.ceil((today - new Date(`${detailLoan.dueAt}T00:00:00`)) / 86400000)) * 1000 : 0}</strong></div></div></div></div>}
       {payFine && <div className="modal-backdrop"><div className="detail-modal payment-modal"><button className="modal-close" onClick={() => setPayFine(false)}>×</button><span className="kicker">BAYAR DENDA VIA QRIS</span><h2>Rincian denda</h2><p>Total denda: <strong>Rp{fine.toLocaleString("id-ID")}</strong></p><img className="qris-image" src={QRIS_IMAGE} alt="QRIS pembayaran denda" /><div className="payment-status">Status: <strong>{finePayment.status}</strong>{finePayment.reason && <span>Alasan: {finePayment.reason}</span>}</div><div className="proof-upload"><label>Unggah bukti JPG/PNG maks. 2 MB<input type="file" accept=".jpg,.jpeg,.png" onChange={uploadProof} disabled={finePayment.status === "Ditolak" && paymentAttempts >= 3} /></label>{paymentProof && <img src={paymentProof} alt="Pratinjau bukti" />}<small>Sisa kesempatan: {Math.max(0, 3 - paymentAttempts)}</small>{finePayment.status === "Ditolak" && paymentAttempts >= 3 && <b>Hubungi admin</b>}</div></div></div>}
-      {logoutConfirm && <div className="modal-backdrop"><div className="confirm-modal"><span className="kicker">KONFIRMASI KELUAR</span><h2>Anda yakin mau keluar?</h2><div className="confirm-actions"><button className="secondary-button" onClick={() => setLogoutConfirm(false)}>Batal</button><button className="primary-button" onClick={confirmLogout}>Ya, Keluar</button></div></div></div>}
+      {logoutConfirm && createPortal(<div className="modal-backdrop"><div className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="logout-confirm-title"><span className="kicker">KONFIRMASI KELUAR</span><h2 id="logout-confirm-title">Anda yakin mau keluar?</h2><div className="confirm-actions"><button className="secondary-button" onClick={() => setLogoutConfirm(false)}>Batal</button><button className="primary-button" onClick={confirmLogout}>Ya, Keluar</button></div></div></div>, document.body)}
       {toast && <div className="toast-message">{toast}</div>}
     </section>
   );

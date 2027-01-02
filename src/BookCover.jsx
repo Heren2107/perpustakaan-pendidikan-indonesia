@@ -11,11 +11,11 @@ export default function BookCover({ book, className = "", eager = false, childre
 
   const isbn = String(book.isbn || "").replace(/[^0-9Xx]/g, "");
   const sources = [];
-  if (book.coverImage) {
-    sources.push(book.coverImage);
-  }
   if (isbn) {
     sources.push(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`);
+  }
+  if (book.coverImage) {
+    sources.push(book.coverImage);
   }
 
   const activeSrc = sources[sourceIndex] || "";

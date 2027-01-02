@@ -327,30 +327,28 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .member-stats strong { display: block; color: var(--navy); font: 600 24px "Poppins",sans-serif; }
 .member-stats span { color: var(--muted); font-size: 9px; }
 .member-catalog { margin-top: 28px; }
-.member-catalog-intro { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-.member-catalog-intro h2 { margin: 0; color: var(--navy-dark); font: 600 26px "Poppins",sans-serif; }
-.member-catalog-intro p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
-.member-catalog-count { padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 11px; white-space: nowrap; }
-.member-catalog-tools { display: grid; grid-template-columns: minmax(0,1fr) 190px; gap: 12px; margin-bottom: 20px; }
-.member-catalog-search { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--muted); }
-.member-catalog-search:focus-within { border-color: var(--orange); }
-.member-catalog-search input { width: 100%; min-width: 0; padding: 12px 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 12px; }
-.member-catalog-tools select { padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--text); font-size: 12px; }
-.member-catalog-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
-.member-catalog-card { min-width: 0; display: flex; flex-direction: column; padding: 13px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: 0 8px 24px rgba(20,55,84,.04); }
-.member-catalog-cover { min-height: 165px; display: grid; place-items: center; padding: 24px; border-radius: 9px; box-shadow: inset 6px 0 9px rgba(32,32,28,.08), 0 7px 17px rgba(48,49,39,.08); }
-.member-catalog-cover span { max-width: 240px; font: 600 clamp(17px,2vw,24px)/1.15 "Playfair Display",serif; text-align: center; }
-.member-catalog-details { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 14px 2px 12px; }
-.member-catalog-category { color: var(--orange-dark); font-size: 10px; font-weight: 700; }
-.member-catalog-details strong { margin-top: 6px; color: var(--text); font: 600 15px/1.35 "Poppins",sans-serif; }
-.member-catalog-author { margin-top: 3px; color: var(--muted); font-size: 11px; }
-.member-catalog-details p { display: -webkit-box; overflow: hidden; margin: 9px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.member-catalog-card .primary-button { width: 100%; min-height: 40px; justify-content: center; margin-top: auto; font-size: 11px; }
-.member-catalog-card .primary-button:disabled { opacity: .58; cursor: not-allowed; }
-.member-catalog-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 42px 16px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: center; }
-.member-catalog-empty svg { color: var(--orange); }
-.member-catalog-empty strong { color: var(--text); font-size: 14px; }
-.member-catalog-empty span { font-size: 11px; }
+.member-catalog-heading { margin-bottom: 20px; }
+.member-catalog-heading h2 { margin: 0; color: var(--navy-dark); font: 600 26px "Poppins",sans-serif; }
+.member-catalog-heading p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+.member-catalog-layout { display: grid; grid-template-columns: 220px minmax(0,1fr); align-items: start; gap: 24px; }
+.member-catalog-filter { padding: 20px; }
+.member-catalog-filter .filter-title { align-items: center; margin-bottom: 18px; }
+.member-catalog-filter .filter-title strong { font-size: 15px; }
+.member-catalog-filter .filter-title button { font-size: 10px; }
+.member-catalog-filter label { gap: 7px; margin-top: 15px; color: var(--muted); font-size: 10px; }
+.member-catalog-filter select, .member-filter-search { min-height: 40px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--cream-2); color: var(--text); font-size: 11px; }
+.member-catalog-filter select:focus, .member-filter-search:focus { outline: 2px solid rgba(232,134,50,.28); border-color: var(--orange); }
+.member-catalog-results { min-width: 0; }
+.member-catalog-results .catalog-book-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+.member-catalog-results .book-card { padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 8px 25px rgba(20,55,84,.04); }
+.member-catalog-results .book-cover { aspect-ratio: 1 / 1.38; padding: 18px; border-radius: 10px; }
+.member-catalog-results .book-card-copy { display: flex; min-height: 150px; flex-direction: column; }
+.member-catalog-results .book-card-copy > span { font-size: 9px; }
+.member-catalog-results .book-card-copy > a { font-size: 14px; line-height: 1.4; }
+.member-catalog-results .book-card-copy > small { font-size: 10px; }
+.member-catalog-results .book-card-copy > div { margin-top: auto; padding-top: 10px; font-size: 9px; }
+.member-catalog-results .catalog-borrow-button { min-height: 40px; justify-content: center; margin-top: 10px; font-size: 10px; }
+.member-catalog-results .catalog-borrow-button:disabled { opacity: .58; }
 .member-panel { margin-top: 22px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .panel-heading { display: flex; justify-content: space-between; margin-bottom: 14px; }
 .panel-heading strong { font: 600 13px "Poppins",sans-serif; }
@@ -370,16 +368,31 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .favorite-card strong { font: 600 11px "Poppins",sans-serif; }
 .favorite-card span { color: var(--muted); font-size: 9px; }
 .favorite-card button { width: fit-content; border: 0; background: none; color: #b05a3d; font-size: 8px; }
-.profile-form { width: min(560px,100%); display: flex; flex-direction: column; gap: 15px; padding: 25px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.profile-form label { display: flex; flex-direction: column; gap: 7px; color: var(--muted); font-size: 10px; }
-.profile-form input { padding: 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--cream-2); color: var(--text); }
-.photo-editor { display: flex; align-items: center; gap: 14px; }
-.photo-preview { width: 72px; height: 72px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--orange); color: #fff; font: 700 24px "Poppins",sans-serif; }
-.photo-preview img { width: 100%; height: 100%; object-fit: cover; }
-.photo-editor label { flex: 1; color: var(--muted); font-size: 9px; }
-.photo-editor input { width: 100%; margin-top: 7px; }
-.confirm-modal { width: min(470px,calc(100% - 30px)); position: relative; padding: 34px; border-radius: 14px; background: var(--surface); box-shadow: 0 25px 80px rgba(0,0,0,.25); }
-.modal-backdrop { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: rgba(9,38,61,.55); backdrop-filter: blur(4px); animation: page-in .2s ease; }
+.profile-form { width: min(640px,100%); display: flex; flex-direction: column; gap: 22px; padding: 30px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 12px 35px rgba(20,55,84,.06); }
+.profile-form-heading h2 { margin: 0; color: var(--navy-dark); font: 600 24px "Poppins",sans-serif; }
+.profile-form-heading p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.profile-form label { display: flex; flex-direction: column; gap: 7px; color: var(--text); font-size: 11px; font-weight: 600; }
+.profile-form input:not([type="file"]) { min-height: 44px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--cream-2); color: var(--text); font-size: 12px; }
+.profile-form input:focus { outline: 2px solid rgba(232,134,50,.28); border-color: var(--orange); }
+.photo-editor { display: flex; align-items: center; gap: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream-2); }
+.photo-preview-wrap { position: relative; flex: 0 0 96px; width: 96px; height: 96px; }
+.photo-preview { width: 96px; height: 96px; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border: 3px solid var(--surface); border-radius: 50%; background: linear-gradient(135deg,var(--orange),var(--orange-dark)); color: #fff; font: 700 30px "Poppins",sans-serif; box-shadow: 0 0 0 1px var(--line), 0 7px 18px rgba(20,55,84,.12); }
+.photo-preview img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 50%; }
+.photo-preview-badge { width: 29px; height: 29px; display: grid; position: absolute; right: 0; bottom: 1px; place-items: center; border: 2px solid var(--cream-2); border-radius: 50%; background: var(--navy); color: #fff; }
+.photo-editor-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.photo-editor-copy > strong { color: var(--text); font: 600 13px "Poppins",sans-serif; }
+.photo-editor-copy > span { max-width: 370px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.photo-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 4px; }
+.photo-upload-button { min-height: 36px; display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 7px !important; padding: 8px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--navy) !important; font-size: 10px !important; font-weight: 700; cursor: pointer; }
+.photo-upload-button:hover { border-color: #9baa93; }
+.photo-upload-button input[type="file"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+.photo-upload-button:focus-within { outline: 2px solid rgba(232,134,50,.45); outline-offset: 3px; }
+.photo-remove-button { min-height: 36px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: #a64e37; font-size: 10px; font-weight: 600; }
+.photo-remove-button:hover { background: #fff0eb; }
+.profile-fields { display: grid; gap: 15px; }
+.profile-save-button { width: 100%; min-height: 44px; justify-content: center; }
+.confirm-modal { width: min(470px,calc(100% - 30px)); max-height: calc(100dvh - 32px); overflow-y: auto; position: relative; padding: 34px; border-radius: 14px; background: var(--surface); box-shadow: 0 25px 80px rgba(0,0,0,.25); }
+.modal-backdrop { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; overflow-y: auto; overscroll-behavior: contain; padding: 16px; background: rgba(9,38,61,.62); backdrop-filter: blur(6px); animation: page-in .2s ease; }
 .modal-close { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--cream-2); color: var(--muted); }
 .confirm-modal h2 { margin: 10px 0; font: 600 24px "Poppins",sans-serif; color: var(--navy-dark); }
 .confirm-modal p { color: var(--muted); font-size: 11px; line-height: 1.7; }
@@ -542,8 +555,12 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .admin-logout { margin: 0 0 0 auto; white-space: nowrap; }
   .admin-content { padding: 35px 4%; }
   .admin-stat-grid { grid-template-columns: repeat(2,1fr); }
-  .member-catalog-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .member-catalog-cover { min-height: 145px; }
+  .member-catalog-layout { grid-template-columns: 1fr; gap: 18px; }
+  .member-catalog-filter { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .member-catalog-filter .filter-title { grid-column: 1/-1; margin: 0; }
+  .member-catalog-filter label { margin-top: 0; }
+  .member-catalog-results .catalog-book-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .photo-editor { align-items: flex-start; }
   .form-grid { grid-template-columns: repeat(2,1fr); }
 }
 
@@ -593,11 +610,17 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .auth-card h2 { font-size: 28px; }
   .member-stats, .favorite-grid { grid-template-columns: 1fr; }
   .member-stats > div { padding: 16px; }
-  .member-catalog-intro h2 { font-size: 22px; }
-  .member-catalog-intro p { font-size: 10px; }
-  .member-catalog-tools { grid-template-columns: 1fr; }
-  .member-catalog-grid { grid-template-columns: 1fr; }
-  .member-catalog-cover { min-height: 190px; }
+  .member-catalog-heading h2 { font-size: 22px; }
+  .member-catalog-heading p { font-size: 10px; }
+  .member-catalog-filter { grid-template-columns: 1fr; }
+  .member-catalog-results .catalog-book-grid { grid-template-columns: 1fr; }
+  .photo-editor { align-items: center; flex-direction: column; text-align: center; }
+  .photo-editor-copy { align-items: center; }
+  .photo-editor-actions { justify-content: center; }
+  .profile-form { padding: 22px 18px; }
+  .confirm-modal { padding: 28px 22px; }
+  .confirm-actions { flex-wrap: wrap; }
+  .confirm-actions button { min-height: 42px; }
   .admin-content { padding: 28px 4%; }
   .admin-top h1 { font-size: 26px; }
   .admin-page-description { max-width: 280px; font-size: 11px; }
